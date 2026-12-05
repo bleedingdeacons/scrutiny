@@ -5,7 +5,7 @@
  * Description: GDPR-compliant audit logging and personal data obscuring for Unity. Required by Amber.
  * Version: 2.0.7
  * Requires at least: 6.0
- * Requires PHP: 8.4
+ * Requires PHP: 8.6
  * GitHub Plugin URI: https://github.com/bleedingdeacons/scrutiny
  * GitHub Branch: main
  * Author: The Bleeding Deacons
