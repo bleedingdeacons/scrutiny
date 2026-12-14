@@ -134,7 +134,7 @@ if (!function_exists('update_option')) {
 // ──────────────────────────────────────────────
 //  wp_log + Sentinel_Log_Channel test doubles
 //
-//  Scrutiny's HasLogger trait calls wp_log() lazily and stores the
+//  Unity's HasLogger trait calls wp_log() lazily and stores the
 //  returned channel in a typed property of class
 //  Sentinel_Log_Channel. To exercise the logging code path in
 //  isolation, both the function and the class are stubbed here:
