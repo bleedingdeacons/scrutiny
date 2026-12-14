@@ -53,9 +53,8 @@ jobs:
 
     defaults:
       run:
-        # Scrutiny is checked out alongside Unity, Sentinel and
-        # tsml-for-unity, mirroring a WordPress plugins/ directory, so run
-        # everything from inside Scrutiny.
+        # Scrutiny is checked out alongside Unity and Sentinel, mirroring a
+        # WordPress plugins/ directory, so run everything from inside Scrutiny.
         working-directory: scrutiny
 
     steps:
@@ -81,14 +80,6 @@ jobs:
           repository: bleedingdeacons/sentinel
           ref: main
           path: sentinel
-
-      - name: Checkout tsml-for-unity
-        # Scanned by phpstan.neon.dist so cross-plugin symbols resolve.
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: bleedingdeacons/tsml-for-unity
-          ref: main
-          path: tsml-for-unity
 
       - name: Setup PHP ${{ matrix.php }}
         uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122 # main 2026-11-20, the first ref with PHP 8.6 stable (2.40.0 still treats it as nightly)
@@ -421,13 +412,6 @@ jobs:
           repository: bleedingdeacons/sentinel
           ref: main
           path: sentinel
-
-      - name: Checkout tsml-for-unity
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: bleedingdeacons/tsml-for-unity
-          ref: main
-          path: tsml-for-unity
 
       - name: Setup PHP 8.6
         uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122 # main 2026-11-20, the first ref with PHP 8.6 stable (2.40.0 still treats it as nightly)
