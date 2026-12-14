@@ -23,10 +23,14 @@ use Scrutiny\Privacy\MemberFieldsObscurer;
 use Scrutiny\Privacy\PersonalDataPolicy;
 use Scrutiny\Privacy\PrivacyPolicyFormatter;
 use Scrutiny\Privacy\ResponderCertificationGuard;
+use Scrutiny\Rest\PrivacyPolicyController;
+use Scrutiny\Shortcodes\PrivacyPolicyShortcode;
 use Unity\Core\Interfaces\Configuration;
 use Unity\Groups\Interfaces\GroupRepository;
 use Unity\Members\Interfaces\MemberRepository;
 use Unity\Positions\Interfaces\PositionRepository;
+use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyFactory;
+use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyRepository;
 use Unity\Testing\Doubles\FakeContainer;
 
 /*
@@ -34,9 +38,8 @@ use Unity\Testing\Doubles\FakeContainer;
  * registerServices(), the capability top-up in ensureCapabilities(), and the
  * getContainer() accessor.
  *
- * The full init() is not driven here because it hard-depends on tsml-for-unity
- * concretes (the privacy-policy factory/repository) that are not on the
- * classpath in Scrutiny's isolated unit run. registerServices() is invoked
+ * The full init() is not driven here: it also wires hooks across most of the
+ * plugin, which each class's own spec covers. registerServices() is invoked
  * directly and every Scrutiny-owned binding is resolved so its factory closure
  * runs.
  */
@@ -87,6 +90,8 @@ it('binds and resolves every Scrutiny service', function (string $id, string $co
         // entries.
         GroupRepository::class    => $this->createMock(GroupRepository::class),
         PositionRepository::class => $this->createMock(PositionRepository::class),
+        // Registered by whichever plugin stores the policies.
+        PrivacyPolicyRepository::class => $this->createMock(PrivacyPolicyRepository::class),
     ]);
 
     // registerServices() is private static; invoke it directly.
@@ -95,11 +100,9 @@ it('binds and resolves every Scrutiny service', function (string $id, string $co
     // Resolving the binding runs its factory closure.
     expect($container->get($id))->toBeInstanceOf($concrete);
 })->with([
-    // The tsml-backed privacy-policy bindings are intentionally skipped —
-    // their concretes are not on the classpath here. So is GdprAuditHistory,
-    // whose acf_field base class only exists once ACF fires
-    // acf/include_field_types; tests/Unit/Fields covers it against the stub
-    // base class instead.
+    // GdprAuditHistory is skipped: its acf_field base class only exists once
+    // ACF fires acf/include_field_types; tests/Unit/Fields covers it against
+    // the stub base class instead.
     'audit repository'              => [AuditRepository::class, GdprAuditRepository::class],
     'audit logger'                  => [AuditLogger::class, GdprAuditLogger::class],
     'personal data policy'          => [PersonalDataPolicy::class, PersonalDataPolicy::class],
@@ -113,7 +116,29 @@ it('binds and resolves every Scrutiny service', function (string $id, string $co
     'member trash cleaner'          => [MemberTrashCleaner::class, MemberTrashCleaner::class],
     'pruner cron'                   => [PrunerCron::class, PrunerCron::class],
     'privacy policy formatter'      => [PrivacyPolicyFormatter::class, PrivacyPolicyFormatter::class],
+    'privacy policy controller'     => [PrivacyPolicyController::class, PrivacyPolicyController::class],
+    'privacy policy shortcode'      => [PrivacyPolicyShortcode::class, PrivacyPolicyShortcode::class],
 ]);
+
+it('leaves the privacy policy storage to the plugin that registered it', function () {
+    // Unity's container keeps the last registration, and Scrutiny registers
+    // after the storage plugins do. Registering these here would replace
+    // theirs with one Scrutiny has to keep in step by hand.
+    //
+    // register(), not presets: a preset wins over any later registration, so
+    // it could not show one being replaced.
+    $factory = $this->createMock(PrivacyPolicyFactory::class);
+    $repository = $this->createMock(PrivacyPolicyRepository::class);
+
+    $container = new FakeContainer();
+    $container->register(PrivacyPolicyFactory::class, static fn () => $factory);
+    $container->register(PrivacyPolicyRepository::class, static fn () => $repository);
+
+    (new \ReflectionMethod(Plugin::class, 'registerServices'))->invoke(null, $container);
+
+    expect($container->get(PrivacyPolicyFactory::class))->toBe($factory)
+        ->and($container->get(PrivacyPolicyRepository::class))->toBe($repository);
+});
 
 describe('ensureCapabilities', function () {
     it('grants each missing capability', function () {

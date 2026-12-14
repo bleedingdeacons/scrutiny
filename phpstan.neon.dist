@@ -34,7 +34,6 @@ parameters:
         # were "class not found" for exactly that reason. Matches amber.
         - ../unity/src
         - ../sentinel/src
-        - ../tsml-for-unity/src
     scanFiles:
         # Advanced Custom Fields is a third-party plugin: not a Composer
         # dependency, and not checked out beside Scrutiny in CI. Without this
