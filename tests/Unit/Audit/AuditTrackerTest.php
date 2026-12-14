@@ -120,6 +120,8 @@ function trackedMember(array $overrides = []): Member
         'getIntergroupPositionRotation' => '',
         'isTwelfthStepper' => false,
         'isTelephoneResponder' => false,
+        'isTelephoneMentor' => false,
+        'getAssignedMentor' => 0,
         'showAnonymousName' => false,
         'showMemberProfile' => false,
         'getArea' => '',
@@ -252,6 +254,48 @@ describe('responder certification', function () {
         ($this->change)(
             ['getResponderCertification' => ResponderCertification::Certified],
             ['getResponderCertification' => ResponderCertification::Certified],
+        );
+    });
+});
+
+// ─── Mentors ───────────────────────────────────────────────────────
+describe('mentors', function () {
+    it('logs a member becoming a mentor, and ceasing to be one', function (bool $before, bool $after, string $detail) {
+        ($this->expectEntry)(PersonalDataFields::RESPONDER_MENTOR, $detail);
+
+        ($this->change)(['isTelephoneMentor' => $before], ['isTelephoneMentor' => $after]);
+    })->with([
+        'made one'      => [false, true, 'Made a responder mentor'],
+        'no longer one' => [true, false, 'No longer a responder mentor'],
+    ]);
+
+    it('logs both when losing a certification ends the role', function () {
+        ($this->expectEntry)(PersonalDataFields::RESPONDER_CERTIFICATION, 'Changed to Pending');
+        ($this->expectEntry)(PersonalDataFields::RESPONDER_MENTOR, 'No longer a responder mentor');
+
+        ($this->change)(
+            ['getResponderCertification' => ResponderCertification::Certified, 'isTelephoneMentor' => true],
+            ['getResponderCertification' => ResponderCertification::Pending, 'isTelephoneMentor' => false],
+        );
+    });
+
+    it('refers to an assigned mentor by ID', function (int $before, int $after, string $detail) {
+        ($this->expectEntry)(PersonalDataFields::ASSIGNED_MENTOR, $detail);
+
+        ($this->change)(['getAssignedMentor' => $before], ['getAssignedMentor' => $after]);
+    })->with([
+        'assigned'   => [0, 12, 'Assigned to member #12'],
+        'reassigned' => [12, 13, 'Changed from member #12 to member #13'],
+        'removed'    => [12, 0, 'Removed from member #12'],
+    ]);
+
+    it('logs the roles a member is created with', function () {
+        ($this->expectEntry)(PersonalDataFields::ALL_FIELDS_SENTINEL, 'Member created', AuditLogger::ACTION_CREATE);
+        ($this->expectEntry)(PersonalDataFields::RESPONDER_MENTOR, 'Made a responder mentor', AuditLogger::ACTION_CREATE);
+        ($this->expectEntry)(PersonalDataFields::ASSIGNED_MENTOR, 'Assigned to member #12', AuditLogger::ACTION_CREATE);
+
+        changeTracker($this->logger)->onMemberCreated(
+            trackedMember(['isTelephoneMentor' => true, 'getAssignedMentor' => 12])
         );
     });
 });

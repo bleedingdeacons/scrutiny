@@ -83,6 +83,7 @@ class PluginBuilder
         // Static analysis
         'phpstan.neon',
         'phpstan.neon.dist',
+        '.semgrepignore',
 
         // Documentation
         '*.md',

@@ -108,6 +108,14 @@ describe('what counts as personal data', function () {
     });
 });
 
+it('tracks the mentor fields as service roles, not personal data', function (string $field) {
+    expect(PersonalDataFields::ALL_FIELDS)->not->toContain($field)
+        ->and(PersonalDataFields::LABELS)->toHaveKey($field);
+})->with([
+    'being a mentor' => [PersonalDataFields::RESPONDER_MENTOR],
+    'having one'     => [PersonalDataFields::ASSIGNED_MENTOR],
+]);
+
 describe('protectedContactFields', function () {
     it('returns the default set unfiltered', function () {
         // With no expectation registered, Brain Monkey's apply_filters returns

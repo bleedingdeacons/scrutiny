@@ -139,6 +139,26 @@ final class PersonalDataFields
     public const TELEPHONE_RESPONDER = 'telephone-responder';
 
     /**
+     * Logical field name: whether the member mentors other responders
+     *
+     * A service role like {@see self::TELEPHONE_RESPONDER}. A mentor decides
+     * who is certified for the helpline, so who was given the role, and when,
+     * is worth a row of its own.
+     *
+     * Named after the field's label. The ACF field called `telephone-mentor`
+     * is the *other* one, {@see self::ASSIGNED_MENTOR}.
+     */
+    public const RESPONDER_MENTOR = 'responder-mentor';
+
+    /**
+     * Logical field name: the member mentoring this one
+     *
+     * Service information, but it points at a person rather than a group or
+     * a post, so entries give the mentor's member ID and not their name.
+     */
+    public const ASSIGNED_MENTOR = 'assigned-mentor';
+
+    /**
      * Logical field name: whether the member's name is shown publicly
      *
      * A privacy setting whose value is a yes or a no, revealing nothing about
@@ -359,6 +379,8 @@ final class PersonalDataFields
         self::POSITION_ROTATION => 'Position Rotation',
         self::TWELFTH_STEPPER => '12th Stepper',
         self::TELEPHONE_RESPONDER => 'Telephone Responder',
+        self::RESPONDER_MENTOR => 'Responder Mentor',
+        self::ASSIGNED_MENTOR => 'Assigned Mentor',
         self::SHOW_ANONYMOUS_NAME => 'Show Anonymous Name',
         self::SHOW_MEMBER_PROFILE => 'Show Member Profile',
         self::AREA => 'Area',

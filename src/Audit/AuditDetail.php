@@ -17,13 +17,13 @@ use function get_edit_post_link;
 /**
  * Audit detail rendering.
  *
- * Reach writes structured detail strings for both the view step (when contact
- * details are exposed in a nearest-members lookup) and the call step (when the
- * visitor logs a phone-call result):
+ * Reach's visitors are not WordPress users, so its rows have no user to say
+ * who acted. It writes that into the detail instead:
  *
- *   View: `caller:<name>#<id>`          (or `caller:unknown`)
- *   Call: `caller:<name>#<id>;result:<label>`
- *                                       (or `caller:unknown;result:<label>`)
+ *   `caller:<name>#<id>`                (or `caller:unknown`)
+ *   `caller:<name>#<id>;result:<label>` (or `caller:unknown;result:<label>`)
+ *
+ * It does so for views, calls, members created, changes and messages sent.
  *
  * Turning those into readable cells is shared between the Audit Log admin page
  * and the GdprAuditHistory ACF field, so it lives here rather than on either
@@ -32,11 +32,24 @@ use function get_edit_post_link;
 final class AuditDetail
 {
     /**
+     * What the person named in a detail string did, by the row's action.
+     * Any action not listed renders its detail as plain text.
+     */
+    private const PERSON_LABELS = [
+        AuditLogger::ACTION_VIEW    => 'Requester',
+        AuditLogger::ACTION_CALL    => 'Caller',
+        AuditLogger::ACTION_CREATE  => 'Added by',
+        AuditLogger::ACTION_UPDATE  => 'Changed by',
+        AuditLogger::ACTION_MESSAGE => 'Sent by',
+    ];
+
+    /**
      * Render the Detail column for a single audit row.
      *
      * View rows render as a linked "Requester: <name>"; call rows render as
-     * "Caller: <name>   Result: <label>". The link points to the
-     * requester/caller's *own* member edit page (the row's entity_id already
+     * "Caller: <name>   Result: <label>"; the other actions follow the same
+     * shape under their own label. The link points to that
+     * person's *own* member edit page (the row's entity_id already
      * points to the member who was viewed / called, and is linked separately
      * by the caller).
      *
@@ -52,10 +65,8 @@ final class AuditDetail
         $detail = (string) ($entry->detail ?? '');
         $action = (string) ($entry->action ?? '');
 
-        if (
-            $action !== AuditLogger::ACTION_CALL
-            && $action !== AuditLogger::ACTION_VIEW
-        ) {
+        $personLabel = self::PERSON_LABELS[$action] ?? null;
+        if ($personLabel === null) {
             return esc_html($detail);
         }
 
@@ -75,12 +86,6 @@ final class AuditDetail
         } else {
             $callerHtml = esc_html($callerName);
         }
-
-        // The same structured detail format is used for both view and call
-        // rows, but the human label changes: a view exposes contact data to a
-        // "requester" running a search, while a call attempt is logged by the
-        // "caller" who placed the call.
-        $personLabel = $action === AuditLogger::ACTION_CALL ? 'Caller' : 'Requester';
 
         if ($result === null) {
             return sprintf('%s: %s', $personLabel, $callerHtml);

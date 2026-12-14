@@ -34,6 +34,9 @@ use function is_admin;
  * actually see the unobscured values are tracked, since users
  * without the capability only ever see masked placeholders.
  *
+ * Being a responder mentor, and who a member's own mentor is, are logged at
+ * creation and on change. The mentor is given by member ID.
+ *
  * Three service roles are tracked alongside the personal data: the member's
  * home group, their intergroup position, and whether they are their home
  * group's GSR. None is personal data — each names a public entity rather
@@ -350,6 +353,28 @@ class AuditTracker
                 self::assignmentDetail('', $gsr)
             );
         }
+
+        if ($member->isTelephoneMentor()) {
+            $this->logger->log(
+                AuditLogger::ACTION_CREATE,
+                AuditLogger::ENTITY_MEMBER,
+                $memberId,
+                PersonalDataFields::RESPONDER_MENTOR,
+                self::mentorDetail(true)
+            );
+        }
+
+        $assignedMentor = self::memberReference($member->getAssignedMentor());
+
+        if ($assignedMentor !== '') {
+            $this->logger->log(
+                AuditLogger::ACTION_CREATE,
+                AuditLogger::ENTITY_MEMBER,
+                $memberId,
+                PersonalDataFields::ASSIGNED_MENTOR,
+                self::assignmentDetail('', $assignedMentor)
+            );
+        }
     }
 
     /**
@@ -417,6 +442,8 @@ class AuditTracker
         $this->logServiceRoleChanges($memberId, $originalMember, $updatedMember);
 
         $this->logServiceStatusChanges($memberId, $originalMember, $updatedMember);
+
+        $this->logMentorChanges($memberId, $originalMember, $updatedMember);
 
         $this->logVisibilityChanges($memberId, $originalMember, $updatedMember);
 
@@ -490,6 +517,60 @@ class AuditTracker
                 'Changed to ' . $preferredContact->label()
             );
         }
+    }
+
+    /**
+     * Log changes to who mentors whom.
+     *
+     * A mentor loses the role when their certification is withdrawn, without
+     * anybody touching the mentor field, and that lands here too: the log
+     * should show that they stopped being able to certify people.
+     *
+     * @param int    $memberId       The member post ID
+     * @param Member $originalMember The member before changes
+     * @param Member $updatedMember  The member after changes
+     * @return void
+     */
+    private function logMentorChanges(int $memberId, Member $originalMember, Member $updatedMember): void
+    {
+        if ($originalMember->isTelephoneMentor() !== $updatedMember->isTelephoneMentor()) {
+            $this->logger->log(
+                AuditLogger::ACTION_UPDATE,
+                AuditLogger::ENTITY_MEMBER,
+                $memberId,
+                PersonalDataFields::RESPONDER_MENTOR,
+                self::mentorDetail($updatedMember->isTelephoneMentor())
+            );
+        }
+
+        if ($originalMember->getAssignedMentor() !== $updatedMember->getAssignedMentor()) {
+            $this->logger->log(
+                AuditLogger::ACTION_UPDATE,
+                AuditLogger::ENTITY_MEMBER,
+                $memberId,
+                PersonalDataFields::ASSIGNED_MENTOR,
+                self::assignmentDetail(
+                    self::memberReference($originalMember->getAssignedMentor()),
+                    self::memberReference($updatedMember->getAssignedMentor())
+                )
+            );
+        }
+    }
+
+    private static function mentorDetail(bool $isMentor): string
+    {
+        return $isMentor ? 'Made a responder mentor' : 'No longer a responder mentor';
+    }
+
+    /**
+     * Refer to a member without naming them.
+     *
+     * @param int $memberId The member post ID, 0 when there is none
+     * @return string '' when there is none
+     */
+    private static function memberReference(int $memberId): string
+    {
+        return $memberId > 0 ? 'member #' . $memberId : '';
     }
 
     /**

@@ -529,7 +529,7 @@ describe('the detail cell', function () {
     // Everything else — legacy rows, other plugins, earlier versions — has to
     // survive as escaped plain text.
     it('renders the detail of a non-Reach action as plain text', function () {
-        expect(detailCell(auditRow(['action' => 'update', 'detail' => 'caller:John D.#11'])))
+        expect(detailCell(auditRow(['action' => 'export', 'detail' => 'caller:John D.#11'])))
             ->toBe('caller:John D.#11')
             ->not->toContain('<a');
     });

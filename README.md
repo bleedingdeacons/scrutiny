@@ -137,6 +137,8 @@ judgement about the field, not about how interesting it is:
 | Position rotation | `Changed to 2027-01-01`, or `Cleared` | Belongs to the post, not the person |
 | 12th stepper | `Available for 12th-step calls` | Availability for service |
 | Telephone responder | `Available as a telephone responder` | Availability for service |
+| Responder mentor | `Made a responder mentor` | Service role; a mentor can certify others |
+| Assigned mentor | `Assigned to member #12` | Points at a person, so by ID rather than name |
 | Show anonymous name | `Name shown publicly` / `Name hidden` | A yes or no that identifies nobody |
 | Show member profile | `Profile shown publicly` / `Profile hidden` | As above |
 | GDPR accepted | `Consent recorded` / `Consent revoked` | The central fact of a consent audit |

@@ -74,6 +74,22 @@ describe('structured caller strings', function () {
             ->toContain('Caller: ', 'Result: No answer');
     });
 
+    it('says what the person did for each action', function (string $action, string $label) {
+        Functions\when('get_edit_post_link')->justReturn('https://example.test/edit-7');
+
+        expect(AuditDetail::render(auditEntry($action, 'caller:John D.#7;result:Pending to Certified')))
+            ->toStartWith($label . ': <a ')
+            ->toContain('>John D.</a>', 'Result: Pending to Certified');
+    })->with([
+        'create'  => ['create', 'Added by'],
+        'update'  => ['update', 'Changed by'],
+        'message' => ['message', 'Sent by'],
+    ]);
+
+    it('leaves an action that names nobody as plain text', function () {
+        expect(AuditDetail::render(auditEntry('export', 'caller:John D.#7')))->toBe('caller:John D.#7');
+    });
+
     it('drops the link when the caller has no edit screen', function () {
         // get_edit_post_link() returns null for a post the current user cannot
         // edit, or one that no longer exists. The name still has to render.
