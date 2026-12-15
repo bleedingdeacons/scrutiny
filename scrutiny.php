@@ -122,7 +122,7 @@ add_action('admin_notices', function () {
 
 // Plugin activation hook - create database table
 register_activation_hook(__FILE__, function () {
-    if (!class_exists('Unity\\Plugin')) {
+    if (!class_exists('Scrutiny\Plugin')) {
         deactivate_plugins(plugin_basename(__FILE__));
         wp_die(
             esc_html__('Scrutiny requires the Unity plugin to be installed and activated.', 'scrutiny'),
@@ -135,7 +135,8 @@ register_activation_hook(__FILE__, function () {
 });
 
 // Plugin deactivation hook
-//
-// Straight to the cron class: Scrutiny\Plugin cannot be loaded while Unity is
-// off, and the event has to go even then.
-register_deactivation_hook(__FILE__, [\Scrutiny\Cleanup\PrunerCron::class, 'unschedule']);
+register_deactivation_hook(__FILE__, function () {
+    if (class_exists('Scrutiny\Plugin')) {
+        \Scrutiny\Plugin::deactivate();
+    }
+});
