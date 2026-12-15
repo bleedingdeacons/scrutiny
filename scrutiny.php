@@ -32,6 +32,13 @@ define('SCRUTINY_VERSION', $scrutiny_plugin_data['Version']);
 define('SCRUTINY_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SCRUTINY_PLUGIN_URL', plugin_dir_url(__FILE__));
 
+// Composer's autoloader, which the production build ships in vendor/. It
+// supplies Scribe, the library Scrutiny logs through.
+$scrutiny_autoloader = SCRUTINY_PLUGIN_DIR . 'vendor/autoload.php';
+if (file_exists($scrutiny_autoloader)) {
+    require_once $scrutiny_autoloader;
+}
+
 // Autoloader for Scrutiny namespace
 spl_autoload_register(function ($class) {
     try {
@@ -50,12 +57,12 @@ spl_autoload_register(function ($class) {
             require $file;
         }
     } catch (\Exception $e) {
-        function_exists('wp_log')
-            ? wp_log('scrutiny')->error('Scrutiny Autoloader Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
+        class_exists(\Scribe\LoggerRegistry::class)
+            ? \Scribe\LoggerRegistry::channel('scrutiny')->error('Scrutiny Autoloader Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
             : error_log('Scrutiny Autoloader Error: ' . $e->getMessage());
     } catch (\Throwable $e) {
-        function_exists('wp_log')
-            ? wp_log('scrutiny')->critical('Scrutiny Autoloader Fatal Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
+        class_exists(\Scribe\LoggerRegistry::class)
+            ? \Scribe\LoggerRegistry::channel('scrutiny')->critical('Scrutiny Autoloader Fatal Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
             : error_log('Scrutiny Autoloader Fatal Error: ' . $e->getMessage());
     }
 });
@@ -83,8 +90,8 @@ add_action('unity/loaded', function ($unityContainer) {
 
         do_action('scrutiny_loaded', \Scrutiny\Plugin::getContainer());
     } catch (\Exception $e) {
-        function_exists('wp_log')
-            ? wp_log('scrutiny')->error('Scrutiny Plugin Initialization Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
+        class_exists(\Scribe\LoggerRegistry::class)
+            ? \Scribe\LoggerRegistry::channel('scrutiny')->error('Scrutiny Plugin Initialization Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
             : error_log('Scrutiny Plugin Initialization Error: ' . $e->getMessage());
 
         if (is_admin()) {
@@ -99,8 +106,8 @@ add_action('unity/loaded', function ($unityContainer) {
 
         return;
     } catch (\Throwable $e) {
-        function_exists('wp_log')
-            ? wp_log('scrutiny')->critical('Scrutiny Plugin Fatal Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
+        class_exists(\Scribe\LoggerRegistry::class)
+            ? \Scribe\LoggerRegistry::channel('scrutiny')->critical('Scrutiny Plugin Fatal Error: ' . $e->getMessage(), ['exception' => $e->getMessage(), 'trace' => $e->getTraceAsString()])
             : error_log('Scrutiny Plugin Fatal Error: ' . $e->getMessage());
 
         if (is_admin()) {

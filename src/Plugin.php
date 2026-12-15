@@ -112,7 +112,7 @@ use function is_admin;
  */
 class Plugin
 {
-    use \Scrutiny\Logger\HasLogger;
+    use \Scribe\HasLogger;
 
     protected static function logChannel(): string
     {

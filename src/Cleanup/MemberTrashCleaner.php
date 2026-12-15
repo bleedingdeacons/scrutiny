@@ -57,7 +57,7 @@ use function wp_delete_post;
  */
 class MemberTrashCleaner
 {
-    use \Scrutiny\Logger\HasLogger;
+    use \Scribe\HasLogger;
 
     protected static function logChannel(): string
     {

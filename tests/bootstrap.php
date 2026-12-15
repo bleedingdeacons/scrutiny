@@ -11,11 +11,9 @@ declare(strict_types=1);
  *
  *   - Autoloader for the Scrutiny and Unity namespaces.
  *   - get_option / update_option backed by an in-memory store.
- *   - wp_log() + Sentinel_Log_Channel test double that records
- *     every log call into a shared global so tests can assert on
- *     the emitted log stream.
- *   - sanitize_key() — a minimal stand-in for the WP function the
- *     HasLogger trait uses when deriving a default channel name.
+ *   - A logger for Scribe that records every line into a shared
+ *     global so tests can assert on the emitted log stream.
+ *   - sanitize_key() — a minimal stand-in for the WP function.
  *
  * Tests that mutate the option store or read the log stream reset
  * the relevant globals in setUp() to avoid cross-test contamination.
@@ -132,103 +130,15 @@ if (!function_exists('update_option')) {
 }
 
 // ──────────────────────────────────────────────
-//  wp_log + Sentinel_Log_Channel test doubles
+//  Log recorder
 //
-//  Scrutiny's HasLogger trait calls wp_log() lazily and stores the
-//  returned channel in a typed property of class
-//  Sentinel_Log_Channel. To exercise the logging code path in
-//  isolation, both the function and the class are stubbed here:
-//
-//   - A Sentinel_Log_Channel test double records every call into a
-//     shared global $GLOBALS['scrutiny_test_log_entries']. Tests can
-//     read that array to assert which log messages were emitted, at
-//     what level, with what context, and in what order. Tests
-//     reset the array in setUp() so cross-test contamination is
-//     avoided. A separate clear() method on the channel is provided
-//     for the same purpose.
-//
-//   - wp_log() returns a singleton instance keyed by channel name,
-//     mirroring how Sentinel itself memoises real channels and
-//     letting the trait's own $loggerChannel cache hold a stable
-//     reference across log calls within a single test.
+//  Scrutiny logs through Scribe. Every line goes into
+//  $GLOBALS['scrutiny_test_log_entries'], so tests can assert which messages
+//  were emitted, at what level, with what context and in what order. Tests
+//  that read it empty it first.
 // ──────────────────────────────────────────────
 
 $GLOBALS['scrutiny_test_log_entries'] = [];
-
-if (!class_exists('Sentinel_Log_Channel')) {
-    /**
-     * Test double for the Sentinel logger channel.
-     *
-     * Implements only the level methods HasLogger actually invokes
-     * (info, warning, etc.) — not a full PSR-3 surface. Each call
-     * appends an associative array to the shared global so tests
-     * can do simple array assertions on the log stream.
-     */
-    class Sentinel_Log_Channel
-    {
-        public function __construct(public readonly string $channel)
-        {
-        }
-
-        private function record(string $level, string $message, array $context): void
-        {
-            $GLOBALS['scrutiny_test_log_entries'][] = [
-                'channel' => $this->channel,
-                'level'   => $level,
-                'message' => $message,
-                'context' => $context,
-            ];
-        }
-
-        public function emergency(string $message, array $context = []): void
-        {
-            $this->record('emergency', $message, $context);
-        }
-        public function alert(string $message, array $context = []): void
-        {
-            $this->record('alert', $message, $context);
-        }
-        public function critical(string $message, array $context = []): void
-        {
-            $this->record('critical', $message, $context);
-        }
-        public function error(string $message, array $context = []): void
-        {
-            $this->record('error', $message, $context);
-        }
-        public function warning(string $message, array $context = []): void
-        {
-            $this->record('warning', $message, $context);
-        }
-        public function notice(string $message, array $context = []): void
-        {
-            $this->record('notice', $message, $context);
-        }
-        public function info(string $message, array $context = []): void
-        {
-            $this->record('info', $message, $context);
-        }
-        public function debug(string $message, array $context = []): void
-        {
-            $this->record('debug', $message, $context);
-        }
-    }
-}
-
-if (!function_exists('wp_log')) {
-    /**
-     * Returns a memoised channel per name so the trait's private
-     * static cache holds a stable reference across log calls.
-     */
-    function wp_log(string $channel): Sentinel_Log_Channel
-    {
-        static $channels = [];
-        if (!isset($channels[$channel])) {
-            $channels[$channel] = new Sentinel_Log_Channel($channel);
-        }
-        return $channels[$channel];
-    }
-}
 
 if (!function_exists('sanitize_key')) {
     /**
@@ -722,8 +632,8 @@ require_once __DIR__ . '/stubs/acf.php';
 //     which GdprAuditLogger::log() calls, and the escaping, screen and asset
 //     helpers the admin classes touch.
 //
-// Only the `wordpress` group. `sentinel` would be shadowed anyway by the
-// recording Sentinel_Log_Channel above, and `acf` by this file's get_field().
+// Only the `wordpress` group: `acf` would be shadowed by this file's
+// get_field().
 //
 // Note what is *not* in that group: add_action, add_filter and the rest of the
 // hook layer, which Brain Monkey owns. This file's own recording add_action()
@@ -731,3 +641,10 @@ require_once __DIR__ . '/stubs/acf.php';
 // fills — while add_filter is left to Brain Monkey, so Filters\expectAdded()
 // and the ACF filter assertions work.
 Bootstrap::load(['wordpress']);
+
+// See "Log recorder" above.
+\Scribe\LoggerRegistry::bind(new \Scribe\CallbackProvider(
+    static function (string $channel, string $level, string $message, array $context): void {
+        $GLOBALS['scrutiny_test_log_entries'][] = compact('channel', 'level', 'message', 'context');
+    }
+));

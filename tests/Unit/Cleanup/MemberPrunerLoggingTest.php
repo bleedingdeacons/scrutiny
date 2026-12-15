@@ -15,11 +15,11 @@ use Unity\Testing\Doubles\MemberStub;
  * Logging tests for MemberPruner.
  *
  * These tests don't re-cover the pruner's decision logic — that's exercised
- * exhaustively in MemberPrunerTest. They focus narrowly on the wp_log()
- * output: which messages are emitted, at which level, with which context, in
+ * exhaustively in MemberPrunerTest. They focus narrowly on what
+ * is logged: which messages are emitted, at which level, with which context, in
  * which order.
  *
- * The bootstrap's wp_log() stub records every call into a global array.
+ * The bootstrap's logger records every line into a global array.
  * beforeEach() resets that array so each test sees a clean recording slate.
  */
 
