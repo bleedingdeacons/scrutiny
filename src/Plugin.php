@@ -112,7 +112,7 @@ use function is_admin;
  */
 class Plugin
 {
-    use \Scrutiny\Logger\HasLogger;
+    use \Unity\Logger\HasLogger;
 
     protected static function logChannel(): string
     {
@@ -489,21 +489,6 @@ class Plugin
         // call is a no-op if the event is already in the queue, so
         // reactivating the plugin doesn't create duplicates.
         PrunerCron::schedule();
-    }
-
-    /**
-     * Deactivation handler.
-     *
-     * Clears scheduled cron events so a deactivated plugin leaves no
-     * lingering entries in the cron queue. Note that user-stored
-     * settings (PrunerSettings option keys) are deliberately left
-     * intact — deactivation isn't uninstall, and an admin who
-     * reactivates the plugin should find their thresholds
-     * unchanged.
-     */
-    public static function deactivate(): void
-    {
-        PrunerCron::unschedule();
     }
 
     /**
