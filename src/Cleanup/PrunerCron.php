@@ -153,7 +153,7 @@ class PrunerCron
     /**
      * Clear the scheduled event.
      *
-     * The deactivation hook, in scrutiny.php. Uses wp_clear_scheduled_hook
+     * Called from Plugin::deactivate(). Uses wp_clear_scheduled_hook
      * (clears all instances of this hook) rather than
      * wp_unschedule_event (which needs a specific timestamp), so a
      * cron queue with stale duplicates from a botched earlier

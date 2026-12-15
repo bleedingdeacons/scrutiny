@@ -62,7 +62,7 @@ use function wp_trash_post;
  */
 class MemberPruner
 {
-    use \Unity\Logger\HasLogger;
+    use \Scrutiny\Logger\HasLogger;
 
     protected static function logChannel(): string
     {
