@@ -153,14 +153,24 @@ describe('find', function () {
         // does not set, so drive them here to cover their WHERE branches.
         $this->repository->find([
             'user_id'    => 7,
-            'field_name' => 'personal-email',
+            'field_name' => 'home-group',
             'date_from'  => '2026-01-01 00:00:00',
             'date_to'    => '2026-12-31 23:59:59',
         ]);
 
         // user_id, field_name, date_from, date_to, then LIMIT 50, OFFSET 0.
         expect($this->wpdb->lastPrepareValues)
-            ->toBe([7, 'personal-email', '2026-01-01 00:00:00', '2026-12-31 23:59:59', 50, 0]);
+            ->toBe([7, 'home-group', '2026-01-01 00:00:00', '2026-12-31 23:59:59', 50, 0]);
+    });
+
+    it('finds entries logged before a field was renamed', function () {
+        $this->repository->find(['field_name' => 'responder-panellist']);
+
+        expect($this->wpdb->lastPrepareValues)->toBe(['responder-panellist', 'responder-mentor', 50, 0]);
+
+        $this->repository->count(['field_name' => 'responder-panellist']);
+
+        expect($this->wpdb->lastPrepareValues)->toBe(['responder-panellist', 'responder-mentor']);
     });
 
     it('caps per_page at two hundred', function () {
@@ -199,13 +209,13 @@ describe('count', function () {
         $this->wpdb->getVarReturn = 3;
 
         expect($this->repository->count([
-            'field_name' => 'personal-email',
+            'field_name' => 'home-group',
             'user_id'    => 7,
             'date_from'  => '2026-01-01 00:00:00',
             'date_to'    => '2026-12-31 23:59:59',
         ]))->toBe(3)
             ->and($this->wpdb->lastPrepareValues)
-            ->toBe([7, 'personal-email', '2026-01-01 00:00:00', '2026-12-31 23:59:59']);
+            ->toBe([7, 'home-group', '2026-01-01 00:00:00', '2026-12-31 23:59:59']);
     });
 
     it('builds the entity and action WHERE clauses', function () {
