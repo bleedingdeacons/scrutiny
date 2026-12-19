@@ -139,24 +139,24 @@ final class PersonalDataFields
     public const TELEPHONE_RESPONDER = 'telephone-responder';
 
     /**
-     * Logical field name: whether the member mentors other responders
+     * Logical field name: whether the member is a panellist for other responders
      *
-     * A service role like {@see self::TELEPHONE_RESPONDER}. A mentor decides
+     * A service role like {@see self::TELEPHONE_RESPONDER}. A panellist decides
      * who is certified for the helpline, so who was given the role, and when,
      * is worth a row of its own.
      *
-     * Named after the field's label. The ACF field called `telephone-mentor`
-     * is the *other* one, {@see self::ASSIGNED_MENTOR}.
+     * Named after the field's label. The ACF field called `telephone-panellist`
+     * is the *other* one, {@see self::ASSIGNED_PANELLIST}.
      */
-    public const RESPONDER_MENTOR = 'responder-mentor';
+    public const RESPONDER_PANELLIST = 'responder-panellist';
 
     /**
-     * Logical field name: the member mentoring this one
+     * Logical field name: the panellist assigned to this member
      *
      * Service information, but it points at a person rather than a group or
-     * a post, so entries give the mentor's member ID and not their name.
+     * a post, so entries give the panellist's member ID and not their name.
      */
-    public const ASSIGNED_MENTOR = 'assigned-mentor';
+    public const ASSIGNED_PANELLIST = 'assigned-panellist';
 
     /**
      * Logical field name: whether the member's name is shown publicly
@@ -379,8 +379,8 @@ final class PersonalDataFields
         self::POSITION_ROTATION => 'Position Rotation',
         self::TWELFTH_STEPPER => '12th Stepper',
         self::TELEPHONE_RESPONDER => 'Telephone Responder',
-        self::RESPONDER_MENTOR => 'Responder Mentor',
-        self::ASSIGNED_MENTOR => 'Assigned Mentor',
+        self::RESPONDER_PANELLIST => 'Responder Panellist',
+        self::ASSIGNED_PANELLIST => 'Assigned Panellist',
         self::SHOW_ANONYMOUS_NAME => 'Show Anonymous Name',
         self::SHOW_MEMBER_PROFILE => 'Show Member Profile',
         self::AREA => 'Area',
@@ -404,13 +404,16 @@ final class PersonalDataFields
     /**
      * Legacy field name mappings for backward compatibility.
      *
-     * Earlier versions stored field names with underscores in the audit log.
+     * Earlier versions stored field names with underscores in the audit log,
+     * and panellists were called mentors until December 2026.
      *
      * @var array<string, string>
      */
     private const LEGACY_FIELD_MAP = [
         'personal_email' => self::PERSONAL_EMAIL,
         'mobile_number'  => self::MOBILE_NUMBER,
+        'responder-mentor' => self::RESPONDER_PANELLIST,
+        'assigned-mentor'  => self::ASSIGNED_PANELLIST,
     ];
 
     /**
@@ -433,6 +436,20 @@ final class PersonalDataFields
         }
 
         return $fieldName;
+    }
+
+    /**
+     * Every name a field's audit entries may be stored under.
+     *
+     * Entries are never rewritten, so filtering the log by a renamed field
+     * has to look for its old name as well.
+     *
+     * @param string $fieldName The field's current name
+     * @return non-empty-list<string> That name, then any legacy ones
+     */
+    public static function storedNames(string $fieldName): array
+    {
+        return [$fieldName, ...array_keys(self::LEGACY_FIELD_MAP, $fieldName, true)];
     }
 
     /**

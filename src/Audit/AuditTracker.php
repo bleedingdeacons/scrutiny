@@ -34,8 +34,8 @@ use function is_admin;
  * actually see the unobscured values are tracked, since users
  * without the capability only ever see masked placeholders.
  *
- * Being a responder mentor, and who a member's own mentor is, are logged at
- * creation and on change. The mentor is given by member ID.
+ * Being a responder panellist, and who a member's own panellist is, are
+ * logged at creation and on change. The panellist is given by member ID.
  *
  * Three service roles are tracked alongside the personal data: the member's
  * home group, their intergroup position, and whether they are their home
@@ -354,25 +354,25 @@ class AuditTracker
             );
         }
 
-        if ($member->isTelephoneMentor()) {
+        if ($member->isTelephonePanellist()) {
             $this->logger->log(
                 AuditLogger::ACTION_CREATE,
                 AuditLogger::ENTITY_MEMBER,
                 $memberId,
-                PersonalDataFields::RESPONDER_MENTOR,
-                self::mentorDetail(true)
+                PersonalDataFields::RESPONDER_PANELLIST,
+                self::panellistDetail(true)
             );
         }
 
-        $assignedMentor = self::memberReference($member->getAssignedMentor());
+        $assignedPanellist = self::memberReference($member->getAssignedPanellist());
 
-        if ($assignedMentor !== '') {
+        if ($assignedPanellist !== '') {
             $this->logger->log(
                 AuditLogger::ACTION_CREATE,
                 AuditLogger::ENTITY_MEMBER,
                 $memberId,
-                PersonalDataFields::ASSIGNED_MENTOR,
-                self::assignmentDetail('', $assignedMentor)
+                PersonalDataFields::ASSIGNED_PANELLIST,
+                self::assignmentDetail('', $assignedPanellist)
             );
         }
     }
@@ -443,7 +443,7 @@ class AuditTracker
 
         $this->logServiceStatusChanges($memberId, $originalMember, $updatedMember);
 
-        $this->logMentorChanges($memberId, $originalMember, $updatedMember);
+        $this->logPanellistChanges($memberId, $originalMember, $updatedMember);
 
         $this->logVisibilityChanges($memberId, $originalMember, $updatedMember);
 
@@ -520,10 +520,10 @@ class AuditTracker
     }
 
     /**
-     * Log changes to who mentors whom.
+     * Log changes to who is a panellist, and whose.
      *
-     * A mentor loses the role when their certification is withdrawn, without
-     * anybody touching the mentor field, and that lands here too: the log
+     * A panellist loses the role when their certification is withdrawn, without
+     * anybody touching the panellist field, and that lands here too: the log
      * should show that they stopped being able to certify people.
      *
      * @param int    $memberId       The member post ID
@@ -531,35 +531,35 @@ class AuditTracker
      * @param Member $updatedMember  The member after changes
      * @return void
      */
-    private function logMentorChanges(int $memberId, Member $originalMember, Member $updatedMember): void
+    private function logPanellistChanges(int $memberId, Member $originalMember, Member $updatedMember): void
     {
-        if ($originalMember->isTelephoneMentor() !== $updatedMember->isTelephoneMentor()) {
+        if ($originalMember->isTelephonePanellist() !== $updatedMember->isTelephonePanellist()) {
             $this->logger->log(
                 AuditLogger::ACTION_UPDATE,
                 AuditLogger::ENTITY_MEMBER,
                 $memberId,
-                PersonalDataFields::RESPONDER_MENTOR,
-                self::mentorDetail($updatedMember->isTelephoneMentor())
+                PersonalDataFields::RESPONDER_PANELLIST,
+                self::panellistDetail($updatedMember->isTelephonePanellist())
             );
         }
 
-        if ($originalMember->getAssignedMentor() !== $updatedMember->getAssignedMentor()) {
+        if ($originalMember->getAssignedPanellist() !== $updatedMember->getAssignedPanellist()) {
             $this->logger->log(
                 AuditLogger::ACTION_UPDATE,
                 AuditLogger::ENTITY_MEMBER,
                 $memberId,
-                PersonalDataFields::ASSIGNED_MENTOR,
+                PersonalDataFields::ASSIGNED_PANELLIST,
                 self::assignmentDetail(
-                    self::memberReference($originalMember->getAssignedMentor()),
-                    self::memberReference($updatedMember->getAssignedMentor())
+                    self::memberReference($originalMember->getAssignedPanellist()),
+                    self::memberReference($updatedMember->getAssignedPanellist())
                 )
             );
         }
     }
 
-    private static function mentorDetail(bool $isMentor): string
+    private static function panellistDetail(bool $isPanellist): string
     {
-        return $isMentor ? 'Made a responder mentor' : 'No longer a responder mentor';
+        return $isPanellist ? 'Made a responder panellist' : 'No longer a responder panellist';
     }
 
     /**

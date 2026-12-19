@@ -120,8 +120,8 @@ function trackedMember(array $overrides = []): Member
         'getIntergroupPositionRotation' => '',
         'isTwelfthStepper' => false,
         'isTelephoneResponder' => false,
-        'isTelephoneMentor' => false,
-        'getAssignedMentor' => 0,
+        'isTelephonePanellist' => false,
+        'getAssignedPanellist' => 0,
         'showAnonymousName' => false,
         'showMemberProfile' => false,
         'getArea' => '',
@@ -258,31 +258,31 @@ describe('responder certification', function () {
     });
 });
 
-// ─── Mentors ───────────────────────────────────────────────────────
-describe('mentors', function () {
-    it('logs a member becoming a mentor, and ceasing to be one', function (bool $before, bool $after, string $detail) {
-        ($this->expectEntry)(PersonalDataFields::RESPONDER_MENTOR, $detail);
+// ─── Panellists ───────────────────────────────────────────────────────
+describe('panellists', function () {
+    it('logs a member becoming a panellist, and ceasing to be one', function (bool $before, bool $after, string $detail) {
+        ($this->expectEntry)(PersonalDataFields::RESPONDER_PANELLIST, $detail);
 
-        ($this->change)(['isTelephoneMentor' => $before], ['isTelephoneMentor' => $after]);
+        ($this->change)(['isTelephonePanellist' => $before], ['isTelephonePanellist' => $after]);
     })->with([
-        'made one'      => [false, true, 'Made a responder mentor'],
-        'no longer one' => [true, false, 'No longer a responder mentor'],
+        'made one'      => [false, true, 'Made a responder panellist'],
+        'no longer one' => [true, false, 'No longer a responder panellist'],
     ]);
 
     it('logs both when losing a certification ends the role', function () {
         ($this->expectEntry)(PersonalDataFields::RESPONDER_CERTIFICATION, 'Changed to Pending');
-        ($this->expectEntry)(PersonalDataFields::RESPONDER_MENTOR, 'No longer a responder mentor');
+        ($this->expectEntry)(PersonalDataFields::RESPONDER_PANELLIST, 'No longer a responder panellist');
 
         ($this->change)(
-            ['getResponderCertification' => ResponderCertification::Certified, 'isTelephoneMentor' => true],
-            ['getResponderCertification' => ResponderCertification::Pending, 'isTelephoneMentor' => false],
+            ['getResponderCertification' => ResponderCertification::Certified, 'isTelephonePanellist' => true],
+            ['getResponderCertification' => ResponderCertification::Pending, 'isTelephonePanellist' => false],
         );
     });
 
-    it('refers to an assigned mentor by ID', function (int $before, int $after, string $detail) {
-        ($this->expectEntry)(PersonalDataFields::ASSIGNED_MENTOR, $detail);
+    it('refers to an assigned panellist by ID', function (int $before, int $after, string $detail) {
+        ($this->expectEntry)(PersonalDataFields::ASSIGNED_PANELLIST, $detail);
 
-        ($this->change)(['getAssignedMentor' => $before], ['getAssignedMentor' => $after]);
+        ($this->change)(['getAssignedPanellist' => $before], ['getAssignedPanellist' => $after]);
     })->with([
         'assigned'   => [0, 12, 'Assigned to member #12'],
         'reassigned' => [12, 13, 'Changed from member #12 to member #13'],
@@ -291,11 +291,11 @@ describe('mentors', function () {
 
     it('logs the roles a member is created with', function () {
         ($this->expectEntry)(PersonalDataFields::ALL_FIELDS_SENTINEL, 'Member created', AuditLogger::ACTION_CREATE);
-        ($this->expectEntry)(PersonalDataFields::RESPONDER_MENTOR, 'Made a responder mentor', AuditLogger::ACTION_CREATE);
-        ($this->expectEntry)(PersonalDataFields::ASSIGNED_MENTOR, 'Assigned to member #12', AuditLogger::ACTION_CREATE);
+        ($this->expectEntry)(PersonalDataFields::RESPONDER_PANELLIST, 'Made a responder panellist', AuditLogger::ACTION_CREATE);
+        ($this->expectEntry)(PersonalDataFields::ASSIGNED_PANELLIST, 'Assigned to member #12', AuditLogger::ACTION_CREATE);
 
         changeTracker($this->logger)->onMemberCreated(
-            trackedMember(['isTelephoneMentor' => true, 'getAssignedMentor' => 12])
+            trackedMember(['isTelephonePanellist' => true, 'getAssignedPanellist' => 12])
         );
     });
 });

@@ -10,6 +10,7 @@ if (!defined('ABSPATH')) {
 }
 
 use Scrutiny\Audit\Interfaces\AuditRepository;
+use Scrutiny\Privacy\PersonalDataFields;
 
 /**
  * Audit Repository
@@ -114,8 +115,9 @@ class GdprAuditRepository implements AuditRepository
         }
 
         if (!empty($args['field_name'])) {
-            $where[] = 'field_name = %s';
-            $values[] = $args['field_name'];
+            $names = PersonalDataFields::storedNames($args['field_name']);
+            $where[] = 'field_name IN (' . implode(',', array_fill(0, count($names), '%s')) . ')';
+            array_push($values, ...$names);
         }
 
         if (!empty($args['date_from'])) {
@@ -200,8 +202,9 @@ class GdprAuditRepository implements AuditRepository
         }
 
         if (!empty($args['field_name'])) {
-            $where[] = 'field_name = %s';
-            $values[] = $args['field_name'];
+            $names = PersonalDataFields::storedNames($args['field_name']);
+            $where[] = 'field_name IN (' . implode(',', array_fill(0, count($names), '%s')) . ')';
+            array_push($values, ...$names);
         }
 
         if (!empty($args['date_from'])) {

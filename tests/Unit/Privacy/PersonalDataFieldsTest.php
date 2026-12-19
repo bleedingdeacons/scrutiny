@@ -44,6 +44,11 @@ describe('getLabel', function () {
             ->and(PersonalDataFields::getLabel('mobile_number'))->toBe('Mobile Number');
     });
 
+    it('labels entries logged when panellists were called mentors', function () {
+        expect(PersonalDataFields::getLabel('responder-mentor'))->toBe('Responder Panellist')
+            ->and(PersonalDataFields::getLabel('assigned-mentor'))->toBe('Assigned Panellist');
+    });
+
     it('returns the field name verbatim when it is unknown', function () {
         expect(PersonalDataFields::getLabel('something-else'))->toBe('something-else');
     });
@@ -108,12 +113,12 @@ describe('what counts as personal data', function () {
     });
 });
 
-it('tracks the mentor fields as service roles, not personal data', function (string $field) {
+it('tracks the panellist fields as service roles, not personal data', function (string $field) {
     expect(PersonalDataFields::ALL_FIELDS)->not->toContain($field)
         ->and(PersonalDataFields::LABELS)->toHaveKey($field);
 })->with([
-    'being a mentor' => [PersonalDataFields::RESPONDER_MENTOR],
-    'having one'     => [PersonalDataFields::ASSIGNED_MENTOR],
+    'being a panellist' => [PersonalDataFields::RESPONDER_PANELLIST],
+    'having one'     => [PersonalDataFields::ASSIGNED_PANELLIST],
 ]);
 
 describe('protectedContactFields', function () {
