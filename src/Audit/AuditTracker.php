@@ -503,6 +503,16 @@ class AuditTracker
             );
         }
 
+        if ($originalMember->isVerified() !== $updatedMember->isVerified()) {
+            $this->logger->log(
+                AuditLogger::ACTION_UPDATE,
+                AuditLogger::ENTITY_MEMBER,
+                $memberId,
+                PersonalDataFields::VERIFIED,
+                $updatedMember->isVerified() ? 'Marked as verified' : 'No longer verified'
+            );
+        }
+
         // Names the new choice. A member losing their landline is moved back
         // to Mobile by Unity rather than by anyone touching the setting, and
         // that entry lands here too — the log should say the helpline stopped

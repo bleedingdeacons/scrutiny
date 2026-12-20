@@ -109,6 +109,7 @@ function memberWith(array $overrides = []): Member
         'getIntergroupPositionRotation' => '',
         'isTwelfthStepper' => false,
         'isTelephoneResponder' => false,
+        'isVerified' => true,
         'isTelephonePanellist' => false,
         'getAssignedPanellist' => 0,
         'showAnonymousName' => false,
