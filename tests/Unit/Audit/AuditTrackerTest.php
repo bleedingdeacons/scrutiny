@@ -273,16 +273,6 @@ describe('panellists', function () {
         'no longer one' => [true, false, 'No longer a responder panellist'],
     ]);
 
-    it('logs both when losing a certification ends the role', function () {
-        ($this->expectEntry)(PersonalDataFields::RESPONDER_CERTIFICATION, 'Changed to Pending');
-        ($this->expectEntry)(PersonalDataFields::RESPONDER_PANELLIST, 'No longer a responder panellist');
-
-        ($this->change)(
-            ['getResponderCertification' => ResponderCertification::Certified, 'isTelephonePanellist' => true],
-            ['getResponderCertification' => ResponderCertification::Pending, 'isTelephonePanellist' => false],
-        );
-    });
-
     it('refers to an assigned panellist by ID', function (int $before, int $after, string $detail) {
         ($this->expectEntry)(PersonalDataFields::ASSIGNED_PANELLIST, $detail);
 

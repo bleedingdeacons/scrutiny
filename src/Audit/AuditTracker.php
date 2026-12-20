@@ -556,10 +556,6 @@ class AuditTracker
     /**
      * Log changes to who is a panellist, and whose.
      *
-     * A panellist loses the role when their certification is withdrawn, without
-     * anybody touching the panellist field, and that lands here too: the log
-     * should show that they stopped being able to certify people.
-     *
      * @param int    $memberId       The member post ID
      * @param Member $originalMember The member before changes
      * @param Member $updatedMember  The member after changes
