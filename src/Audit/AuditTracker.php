@@ -16,6 +16,7 @@ use Scrutiny\Privacy\PersonalDataPolicy;
 use Unity\Core\Interfaces\Configuration;
 use Unity\Groups\Interfaces\Group;
 use Unity\Groups\Interfaces\GroupRepository;
+use Unity\Members\Availability;
 use Unity\Members\Interfaces\Member;
 use Unity\Positions\Interfaces\PositionRepository;
 use function add_action;
@@ -455,10 +456,10 @@ class AuditTracker
     /**
      * Log changes to the member's service availability.
      *
-     * All four name their new value. None describes the person: a rotation
-     * date belongs to a service post, the two flags say what work the member
-     * is available for, and the preferred contact names an option rather than
-     * a number. Who put someone on the helpline, on which line, and when, is
+     * All of them name their new value. None describes the person: a rotation
+     * date belongs to a service post, the flags and times say what work the
+     * member is available for, and the preferred contact names an option
+     * rather than a number. Who put someone on the helpline, on which line, and when, is
      * the entry an auditor comes looking for.
      *
      * @param int    $memberId       The member post ID
@@ -510,6 +511,29 @@ class AuditTracker
                 $memberId,
                 PersonalDataFields::VERIFIED,
                 $updatedMember->isVerified() ? 'Marked as verified' : 'No longer verified'
+            );
+        }
+
+        if ($originalMember->hasTransport() !== $updatedMember->hasTransport()) {
+            $this->logger->log(
+                AuditLogger::ACTION_UPDATE,
+                AuditLogger::ENTITY_MEMBER,
+                $memberId,
+                PersonalDataFields::HAS_TRANSPORT,
+                $updatedMember->hasTransport() ? 'Has transport' : 'No longer has transport'
+            );
+        }
+
+        $availability = $updatedMember->getAvailability();
+        if ($originalMember->getAvailability() !== $availability) {
+            $this->logger->log(
+                AuditLogger::ACTION_UPDATE,
+                AuditLogger::ENTITY_MEMBER,
+                $memberId,
+                PersonalDataFields::AVAILABILITY,
+                $availability !== []
+                    ? 'Changed to ' . implode(', ', array_map(static fn (Availability $time): string => $time->label(), $availability))
+                    : 'Cleared'
             );
         }
 
