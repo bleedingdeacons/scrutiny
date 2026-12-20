@@ -136,6 +136,7 @@ judgement about the field, not about how interesting it is:
 | GSR | `Assigned to Sunday Steps` | Service role, named by its group |
 | Position rotation | `Changed to 2027-01-01`, or `Cleared` | Belongs to the post, not the person |
 | 12th stepper | `Available for 12th-step calls` | Availability for service |
+| Verified | `Marked as verified` | Decides who can use Link and Monitor |
 | Telephone responder | `Available as a telephone responder` | Availability for service |
 | Responder panellist | `Made a responder panellist` | Service role; a panellist can certify others |
 | Assigned panellist | `Assigned to member #12` | Points at a person, so by ID rather than name |

@@ -120,6 +120,7 @@ function trackedMember(array $overrides = []): Member
         'getIntergroupPositionRotation' => '',
         'isTwelfthStepper' => false,
         'isTelephoneResponder' => false,
+        'isVerified' => true,
         'isTelephonePanellist' => false,
         'getAssignedPanellist' => 0,
         'showAnonymousName' => false,
@@ -561,6 +562,15 @@ describe('service availability', function () {
     })->with([
         'switched on'  => [false, true, 'Available for 12th-step calls'],
         'switched off' => [true, false, 'No longer available for 12th-step calls'],
+    ]);
+
+    it('logs a member being verified, or not', function (bool $before, bool $after, string $detail) {
+        ($this->expectEntry)(PersonalDataFields::VERIFIED, $detail);
+
+        ($this->change)(['isVerified' => $before], ['isVerified' => $after]);
+    })->with([
+        'verified'   => [false, true, 'Marked as verified'],
+        'unverified' => [true, false, 'No longer verified'],
     ]);
 
     it('logs the telephone responder flag', function () {

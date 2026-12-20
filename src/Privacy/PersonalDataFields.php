@@ -139,6 +139,14 @@ final class PersonalDataFields
     public const TELEPHONE_RESPONDER = 'telephone-responder';
 
     /**
+     * Logical field name: whether somebody has checked who the member is
+     *
+     * Not personal data, but it decides who can use Link and Monitor, so who
+     * changed it, and when, is worth a row of its own.
+     */
+    public const VERIFIED = 'verified';
+
+    /**
      * Logical field name: whether the member is a panellist for other responders
      *
      * A service role like {@see self::TELEPHONE_RESPONDER}. A panellist decides
@@ -379,6 +387,7 @@ final class PersonalDataFields
         self::POSITION_ROTATION => 'Position Rotation',
         self::TWELFTH_STEPPER => '12th Stepper',
         self::TELEPHONE_RESPONDER => 'Telephone Responder',
+        self::VERIFIED => 'Verified',
         self::RESPONDER_PANELLIST => 'Responder Panellist',
         self::ASSIGNED_PANELLIST => 'Assigned Panellist',
         self::SHOW_ANONYMOUS_NAME => 'Show Anonymous Name',
