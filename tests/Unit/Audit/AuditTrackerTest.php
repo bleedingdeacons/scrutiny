@@ -11,6 +11,7 @@ use Scrutiny\Audit\Interfaces\AuditLogger;
 use Scrutiny\Privacy\PersonalDataFields;
 use Unity\Groups\Interfaces\Group;
 use Unity\Groups\Interfaces\GroupRepository;
+use Unity\Members\Availability;
 use Unity\Members\Interfaces\Member;
 use Unity\Members\PreferredContact;
 use Unity\Members\ResponderCertification;
@@ -121,6 +122,8 @@ function trackedMember(array $overrides = []): Member
         'isTwelfthStepper' => false,
         'isTelephoneResponder' => false,
         'isVerified' => true,
+        'hasTransport' => false,
+        'getAvailability' => [],
         'isTelephonePanellist' => false,
         'getAssignedPanellist' => 0,
         'showAnonymousName' => false,
@@ -571,6 +574,24 @@ describe('service availability', function () {
     })->with([
         'verified'   => [false, true, 'Marked as verified'],
         'unverified' => [true, false, 'No longer verified'],
+    ]);
+
+    it('logs whether a member has transport', function (bool $before, bool $after, string $detail) {
+        ($this->expectEntry)(PersonalDataFields::HAS_TRANSPORT, $detail);
+
+        ($this->change)(['hasTransport' => $before], ['hasTransport' => $after]);
+    })->with([
+        'gained' => [false, true, 'Has transport'],
+        'lost'   => [true, false, 'No longer has transport'],
+    ]);
+
+    it('logs when a member is available', function (array $before, array $after, string $detail) {
+        ($this->expectEntry)(PersonalDataFields::AVAILABILITY, $detail);
+
+        ($this->change)(['getAvailability' => $before], ['getAvailability' => $after]);
+    })->with([
+        'changed' => [[Availability::Evening], [Availability::Day, Availability::Weekends], 'Changed to Day, Weekends'],
+        'cleared' => [[Availability::Evening], [], 'Cleared'],
     ]);
 
     it('logs the telephone responder flag', function () {

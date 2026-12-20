@@ -147,6 +147,17 @@ final class PersonalDataFields
     public const VERIFIED = 'verified';
 
     /**
+     * Logical field name: whether the member has their own transport
+     *
+     * Like the 12th-step flag, it is about the service they can do, not an
+     * attribute of the person, so the entry names the new value.
+     */
+    public const HAS_TRANSPORT = 'has-transport';
+
+    /** Logical field name: when the member is available for service */
+    public const AVAILABILITY = 'availability';
+
+    /**
      * Logical field name: whether the member is a panellist for other responders
      *
      * A service role like {@see self::TELEPHONE_RESPONDER}. A panellist decides
@@ -388,6 +399,8 @@ final class PersonalDataFields
         self::TWELFTH_STEPPER => '12th Stepper',
         self::TELEPHONE_RESPONDER => 'Telephone Responder',
         self::VERIFIED => 'Verified',
+        self::HAS_TRANSPORT => 'Has Transport',
+        self::AVAILABILITY => 'Availability',
         self::RESPONDER_PANELLIST => 'Responder Panellist',
         self::ASSIGNED_PANELLIST => 'Assigned Panellist',
         self::SHOW_ANONYMOUS_NAME => 'Show Anonymous Name',
