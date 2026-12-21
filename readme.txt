@@ -3,8 +3,8 @@ Contributors: thebleedingdeacons
 Tags: audit, gdpr, privacy, logging, unity
 Requires at least: 6.0
 Tested up to: 7.1.1
-Stable tag: 2.6.1
-Build date: 2026/12/20 04:59:20
+Stable tag: 2.6.2
+Build date: 2026/12/21 15:50:35
 Requires PHP: 8.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
