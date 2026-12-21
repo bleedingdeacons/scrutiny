@@ -77,7 +77,7 @@ use function rest_ensure_response;
  */
 final class PrivacyPolicyController
 {
-    public const NAMESPACE = 'scrutiny/v1';
+    public const REST_NAMESPACE = 'scrutiny/v1';
     public const POST_TYPE = 'privacy-policy';
 
     /**
@@ -122,7 +122,7 @@ final class PrivacyPolicyController
     public function registerRoutes(): void
     {
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/privacy-policies',
             [
                 'methods'             => WP_REST_Server::READABLE,
@@ -140,7 +140,7 @@ final class PrivacyPolicyController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/privacy-policies/active',
             [
                 'methods'             => WP_REST_Server::READABLE,
@@ -150,7 +150,7 @@ final class PrivacyPolicyController
         );
 
         register_rest_route(
-            self::NAMESPACE,
+            self::REST_NAMESPACE,
             '/privacy-policies/(?P<id>\d+)',
             [
                 'methods'             => WP_REST_Server::READABLE,
