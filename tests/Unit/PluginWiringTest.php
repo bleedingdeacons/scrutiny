@@ -7,6 +7,7 @@ namespace Scrutiny\Tests\Unit;
 use Brain\Monkey\Functions;
 use Mockery;
 use RuntimeException;
+use Scrutiny\Admin\Members\PersonalDataMinder;
 use Scrutiny\Audit\AuditTracker;
 use Scrutiny\Audit\GdprAuditLogger;
 use Scrutiny\Audit\GdprAuditRepository;
@@ -26,12 +27,14 @@ use Scrutiny\Privacy\ResponderCertificationGuard;
 use Scrutiny\Rest\PrivacyPolicyController;
 use Scrutiny\Shortcodes\PrivacyPolicyShortcode;
 use Unity\Core\Interfaces\Configuration;
+use Unity\Core\Interfaces\PostTypes;
 use Unity\Groups\Interfaces\GroupRepository;
 use Unity\Members\Interfaces\MemberRepository;
 use Unity\Positions\Interfaces\PositionRepository;
 use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyFactory;
 use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyRepository;
 use Unity\Testing\Doubles\FakeContainer;
+use Unity\Testing\Doubles\PostTypesStub;
 
 /*
  * Covers the Plugin bootstrap: the container registrations in
@@ -80,7 +83,6 @@ it('binds and resolves every Scrutiny service', function (string $id, string $co
         'KEY_MOBILE_NUMBER'             => 'field_bbb',
         'KEY_RESPONDER_CERTIFICATION'   => 'field_ccc',
         'FIELD_RESPONDER_CERTIFICATION' => 'service-layout-group_responder-certification',
-        'POST_TYPE'                     => 'member',
     ]);
 
     $container = new FakeContainer([
@@ -118,6 +120,29 @@ it('binds and resolves every Scrutiny service', function (string $id, string $co
     'privacy policy formatter'      => [PrivacyPolicyFormatter::class, PrivacyPolicyFormatter::class],
     'privacy policy controller'     => [PrivacyPolicyController::class, PrivacyPolicyController::class],
     'privacy policy shortcode'      => [PrivacyPolicyShortcode::class, PrivacyPolicyShortcode::class],
+]);
+
+it('gives each class the post types Unity stores its models as', function (array $unity, array $expected) {
+    $container = new FakeContainer([
+        Configuration::class      => $this->createMock(Configuration::class),
+        GroupRepository::class    => $this->createMock(GroupRepository::class),
+        PositionRepository::class => $this->createMock(PositionRepository::class),
+    ] + $unity);
+    (new \ReflectionMethod(Plugin::class, 'registerServices'))->invoke(null, $container);
+
+    $given = static fn (string $class, string $property): string =>
+        (new \ReflectionProperty($class, $property))->getValue($container->get($class));
+
+    expect([
+        $given(AuditTracker::class, 'memberPostType'),
+        $given(PersonalDataMinder::class, 'memberPostType'),
+        $given(ResponderCertificationGuard::class, 'memberPostType'),
+        $given(GroupFieldsObscurer::class, 'meetingPostType'),
+        $given(GroupFieldsObscurer::class, 'groupPostType'),
+    ])->toBe($expected);
+})->with([
+    'as Unity names them' => [[PostTypes::class => new PostTypesStub('m', 'p', 'mt', 'g')], ['m', 'm', 'm', 'mt', 'g']],
+    'on a Unity that cannot say' => [[], ['intergroup-member', 'intergroup-member', 'intergroup-member', 'tsml_meeting', 'tsml_group']],
 ]);
 
 it('leaves the privacy policy storage to the plugin that registered it', function () {

@@ -36,6 +36,7 @@ use Scrutiny\Shortcodes\PrivacyPolicyShortcode;
 use Psr\Container\ContainerInterface;
 use Unity\Core\Interfaces\Container;
 use Unity\Core\Interfaces\Configuration;
+use Unity\Core\Interfaces\PostTypes;
 use Unity\Members\Interfaces\MemberChangeTracker;
 use Unity\Members\Interfaces\MemberRepository;
 use Unity\Groups\Interfaces\GroupChangeTracker;
@@ -239,6 +240,20 @@ class Plugin
     }
 
     /**
+     * The post types Unity says its models are stored as.
+     *
+     * Null on a site whose Unity or tsml-for-unity is too old to say. Callers
+     * then use the names every tsml-for-unity has given them, because masking
+     * personal data must not stop when nobody can name a post type.
+     */
+    private static function postTypes(ContainerInterface $container): ?PostTypes
+    {
+        $postTypes = $container->has(PostTypes::class) ? $container->get(PostTypes::class) : null;
+
+        return $postTypes instanceof PostTypes ? $postTypes : null;
+    }
+
+    /**
      * Register all Scrutiny services in Unity's container
      *
      * @param Container $container
@@ -289,7 +304,8 @@ class Plugin
                 $c->get(AuditLogger::class),
                 $c->get(PersonalDataPolicy::class),
                 $c->get(GroupRepository::class),
-                $c->get(PositionRepository::class)
+                $c->get(PositionRepository::class),
+                self::postTypes($c)?->member() ?? 'intergroup-member'
             );
         });
 
@@ -311,7 +327,9 @@ class Plugin
         // Group Fields Obscurer — TSML meeting/group contact postmeta.
         $container->register(GroupFieldsObscurer::class, function (ContainerInterface $c) {
             return new GroupFieldsObscurer(
-                $c->get(PersonalDataPolicy::class)
+                $c->get(PersonalDataPolicy::class),
+                self::postTypes($c)?->meeting() ?? 'tsml_meeting',
+                self::postTypes($c)?->group() ?? 'tsml_group'
             );
         });
 
@@ -320,7 +338,8 @@ class Plugin
         // scrutiny_edit_responder_certification capability.
         $container->register(ResponderCertificationGuard::class, function (ContainerInterface $c) {
             return new ResponderCertificationGuard(
-                $c->get(Configuration::class)
+                $c->get(Configuration::class),
+                self::postTypes($c)?->member() ?? 'intergroup-member'
             );
         });
 
@@ -335,7 +354,7 @@ class Plugin
         // Personal Data Minder (Clear/Undo buttons on member edit screen)
         $container->register(PersonalDataMinder::class, function (ContainerInterface $c) {
             return new PersonalDataMinder(
-                $c->get(Configuration::class)
+                self::postTypes($c)?->member() ?? 'intergroup-member'
             );
         });
 

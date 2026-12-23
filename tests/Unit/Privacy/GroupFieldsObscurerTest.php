@@ -19,7 +19,7 @@ covers(GroupFieldsObscurer::class);
 
 function groupObscurer(): GroupFieldsObscurer
 {
-    return new GroupFieldsObscurer(new PersonalDataPolicy());
+    return new GroupFieldsObscurer(new PersonalDataPolicy(), 'tsml_meeting', 'tsml_group');
 }
 
 /**

@@ -9,8 +9,6 @@ use Brain\Monkey\Functions;
 use Mockery;
 use Scrutiny\Admin\Members\PersonalDataMinder;
 use Scrutiny\Privacy\PersonalDataPolicy;
-use Unity\Core\Interfaces\Configuration;
-use Unity\Members\Interfaces\Member;
 
 /*
  * Tests for PersonalDataMinder's conditional script enqueue.
@@ -23,12 +21,7 @@ beforeEach(function () {
     $GLOBALS['scrutiny_test_capabilities'] = [];
 
     $this->makeMinder = function (): PersonalDataMinder {
-        $configuration = $this->createMock(Configuration::class);
-        $configuration->method('getConfig')
-            ->with(Member::class)
-            ->willReturn(['POST_TYPE' => 'unity_member']);
-
-        return new PersonalDataMinder($configuration);
+        return new PersonalDataMinder('unity_member');
     };
 
     // Records whether wp_enqueue_script() was reached at all.

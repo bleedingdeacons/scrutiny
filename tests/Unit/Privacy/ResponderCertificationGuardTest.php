@@ -71,10 +71,9 @@ beforeEach(function () {
             ->willReturn($config ?? [
                 'FIELD_RESPONDER_CERTIFICATION' => CERT_FIELD,
                 'KEY_RESPONDER_CERTIFICATION'   => CERT_KEY,
-                'POST_TYPE'                     => CERT_POST_TYPE,
             ]);
 
-        return new ResponderCertificationGuard($configuration);
+        return new ResponderCertificationGuard($configuration, CERT_POST_TYPE);
     };
 });
 
@@ -174,7 +173,7 @@ describe('register', function () {
         // Without a configured field key there is nothing to hook: register()
         // returns before any add_filter/add_action call, so the action
         // recorder stays empty.
-        ($this->makeGuard)(['POST_TYPE' => CERT_POST_TYPE])->register();
+        ($this->makeGuard)([])->register();
 
         expect($GLOBALS['scrutiny_test_actions'])->toBe([]);
     });

@@ -34,7 +34,7 @@ covers(AuditTracker::class);
  * @param array<string, mixed>  $config
  * @param array<string, string> $acfMap
  */
-function coverageTracker(AuditLogger $logger, array $config = [], array $acfMap = []): AuditTracker
+function coverageTracker(AuditLogger $logger, array $acfMap = []): AuditTracker
 {
     $ref = new \ReflectionClass(AuditTracker::class);
     $tracker = $ref->newInstanceWithoutConstructor();
@@ -43,7 +43,7 @@ function coverageTracker(AuditLogger $logger, array $config = [], array $acfMap 
 
     $set('logger', $logger);
     $set('policy', new PersonalDataPolicy());
-    $set('member_config', $config);
+    $set('memberPostType', 'unity_member');
     $set('acfFieldMap', $acfMap);
     // Never consulted here: no case in this file moves a member between groups
     // or positions. AuditTrackerTest covers that path.
@@ -268,7 +268,7 @@ describe('admin form view tracking', function () {
         $_GET['post'] = '23';
         $screen = (object) ['base' => 'post', 'post_type' => 'unity_member'];
 
-        $tracker = coverageTracker($this->logger, ['POST_TYPE' => 'unity_member']);
+        $tracker = coverageTracker($this->logger);
         $tracker->onMemberAdminFormDisplayed($screen);
         // A second call in the same request is de-duped.
         $tracker->onMemberAdminFormDisplayed($screen);
@@ -279,7 +279,7 @@ describe('admin form view tracking', function () {
 
         $_GET['post'] = '23';
 
-        coverageTracker($this->logger, ['POST_TYPE' => 'unity_member'])
+        coverageTracker($this->logger)
             ->onMemberAdminFormDisplayed((object) ['base' => 'post', 'post_type' => 'unity_member']);
     });
 
@@ -288,7 +288,7 @@ describe('admin form view tracking', function () {
 
         $this->logger->shouldNotReceive('logBatch');
 
-        $tracker = coverageTracker($this->logger, ['POST_TYPE' => 'unity_member']);
+        $tracker = coverageTracker($this->logger);
 
         // Wrong screen base.
         $tracker->onMemberAdminFormDisplayed((object) ['base' => 'edit', 'post_type' => 'unity_member']);
@@ -305,7 +305,6 @@ describe('frontend field view tracking', function () {
     beforeEach(function () {
         $this->fieldTracker = coverageTracker(
             $this->logger,
-            ['POST_TYPE' => 'unity_member'],
             ['field_email_key' => 'personal-email']
         );
     });
