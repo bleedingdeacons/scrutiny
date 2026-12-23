@@ -29,11 +29,13 @@ use Scrutiny\Shortcodes\PrivacyPolicyShortcode;
 use Unity\Core\Interfaces\Configuration;
 use Unity\Core\Interfaces\PostTypes;
 use Unity\Groups\Interfaces\GroupRepository;
+use Unity\Members\Interfaces\MemberFinder;
 use Unity\Members\Interfaces\MemberRepository;
 use Unity\Positions\Interfaces\PositionRepository;
 use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyFactory;
 use Unity\PrivacyPolicies\Interfaces\PrivacyPolicyRepository;
 use Unity\Testing\Doubles\FakeContainer;
+use Unity\Testing\Doubles\InMemoryMemberFinder;
 use Unity\Testing\Doubles\PostTypesStub;
 
 /*
@@ -120,6 +122,19 @@ it('binds and resolves every Scrutiny service', function (string $id, string $co
     'privacy policy formatter'      => [PrivacyPolicyFormatter::class, PrivacyPolicyFormatter::class],
     'privacy policy controller'     => [PrivacyPolicyController::class, PrivacyPolicyController::class],
     'privacy policy shortcode'      => [PrivacyPolicyShortcode::class, PrivacyPolicyShortcode::class],
+]);
+
+it('hands the trash cleaner the finder, or nothing where Unity has none', function (array $services, bool $given) {
+    $container = new FakeContainer($services);
+    (new \ReflectionMethod(Plugin::class, 'registerServices'))->invoke(null, $container);
+
+    $members = (new \ReflectionProperty(MemberTrashCleaner::class, 'members'))
+        ->getValue($container->get(MemberTrashCleaner::class));
+
+    expect($members instanceof MemberFinder)->toBe($given);
+})->with([
+    'a finder'  => [[MemberFinder::class => new InMemoryMemberFinder()], true],
+    'no finder' => [[], false],
 ]);
 
 it('gives each class the post types Unity stores its models as', function (array $unity, array $expected) {

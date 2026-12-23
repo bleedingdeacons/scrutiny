@@ -176,19 +176,14 @@ final class PrivacyPolicyController
      * currently-active subset — useful for frontends that don't want
      * to filter client-side.
      *
-     * The repository's findAll() defaults already apply the
-     * "published only" filter; the date/order args layer the
-     * documented "newest first" contract on top, so the controller
-     * doesn't depend on the storage default for ordering.
+     * Both "published only" and "newest first" are what the repository's
+     * findAll() answers with.
      */
     public function getCollection(WP_REST_Request $request): WP_REST_Response
     {
         $activeOnly = (bool) $request->get_param('active');
 
-        $policies = $this->repository->findAll([
-            'orderby' => 'date',
-            'order'   => 'DESC',
-        ]);
+        $policies = $this->repository->findAll();
 
         $items = [];
         foreach ($policies as $policy) {

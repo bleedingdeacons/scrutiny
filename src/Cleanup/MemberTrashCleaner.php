@@ -10,7 +10,9 @@ if (!defined('ABSPATH')) {
 }
 
 use DateTimeImmutable;
-use Unity\Members\Interfaces\MemberRepository;
+use Unity\Core\RecordStatus;
+use Unity\Members\Interfaces\MemberFinder;
+use Unity\Members\MemberQuery;
 use function function_exists;
 use function get_post_meta;
 use function wp_delete_post;
@@ -64,22 +66,19 @@ class MemberTrashCleaner
         return 'scrutiny';
     }
 
-    private MemberRepository $members;
     private DateTimeImmutable $now;
 
     /**
-     * @param MemberRepository       $members  Unity member repository — used
-     *                                          to enumerate trashed members
-     *                                          via findAll(['post_status' =>
-     *                                          'trash']).
+     * @param MemberFinder|null      $members  Finds the trashed members. Null
+     *                                          on a Unity that has no finder,
+     *                                          when nothing is deleted.
      * @param DateTimeImmutable|null $now      Override "now" for testing.
      */
     public function __construct(
-        MemberRepository $members,
+        private readonly ?MemberFinder $members,
         ?DateTimeImmutable $now = null
     ) {
-        $this->members = $members;
-        $this->now     = $now ?? new DateTimeImmutable('now');
+        $this->now = $now ?? new DateTimeImmutable('now');
     }
 
     /**
@@ -103,7 +102,15 @@ class MemberTrashCleaner
         $cutoff        = $this->now->modify('-' . $retentionDays . ' days');
         $cutoffStamp   = $cutoff->getTimestamp();
 
-        $trashedMembers = $this->members->findAll(['post_status' => 'trash']);
+        if ($this->members === null) {
+            self::logWarning(
+                'Trash cleaner cannot find trashed members, so none were deleted. Update Unity and TSML for Unity.'
+            );
+
+            return $result;
+        }
+
+        $trashedMembers = $this->members->find(new MemberQuery(status: RecordStatus::Trashed));
 
         foreach ($trashedMembers as $member) {
             $result->incrementConsidered();

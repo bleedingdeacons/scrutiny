@@ -38,6 +38,7 @@ use Unity\Core\Interfaces\Container;
 use Unity\Core\Interfaces\Configuration;
 use Unity\Core\Interfaces\PostTypes;
 use Unity\Members\Interfaces\MemberChangeTracker;
+use Unity\Members\Interfaces\MemberFinder;
 use Unity\Members\Interfaces\MemberRepository;
 use Unity\Groups\Interfaces\GroupChangeTracker;
 use Unity\Groups\Interfaces\GroupRepository;
@@ -394,7 +395,7 @@ class Plugin
         // invoked by the cron handler after a successful prune pass.
         $container->register(MemberTrashCleaner::class, function (ContainerInterface $c) {
             return new MemberTrashCleaner(
-                $c->get(MemberRepository::class)
+                $c->has(MemberFinder::class) ? $c->get(MemberFinder::class) : null
             );
         });
 

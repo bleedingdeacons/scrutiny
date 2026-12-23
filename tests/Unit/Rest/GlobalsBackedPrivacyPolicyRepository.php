@@ -28,7 +28,7 @@ use WP_Post;
  * is documented to do:
  *
  *   - findAll() defaults to published posts of the privacy-policy
- *     post type, ordered by post_date_gmt DESC when args ask for it.
+ *     post type, ordered by post_date_gmt DESC.
  *   - findById() returns null for missing posts, posts of a different
  *     type, and posts whose status is not 'publish' — the controller
  *     used to enforce these checks itself, and the repository has now
@@ -94,15 +94,10 @@ final class GlobalsBackedPrivacyPolicyRepository implements PrivacyPolicyReposit
     {
         $posts = $this->publishedPolicies();
 
-        if (($args['orderby'] ?? '') === 'date') {
-            $dir = (($args['order'] ?? 'DESC') === 'ASC') ? 1 : -1;
-            usort($posts, function (WP_Post $a, WP_Post $b) use ($dir) {
-                return $dir * strcmp(
-                    (string) $a->post_date_gmt,
-                    (string) $b->post_date_gmt,
-                );
-            });
-        }
+        usort($posts, static fn (WP_Post $a, WP_Post $b): int => strcmp(
+            (string) $b->post_date_gmt,
+            (string) $a->post_date_gmt,
+        ));
 
         return array_map(
             fn(WP_Post $p) => new StubPrivacyPolicy(
