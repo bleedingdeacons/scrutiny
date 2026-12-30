@@ -71,7 +71,7 @@ final class ResponderCertificationGuard
     /** @var array<string, mixed> */
     private readonly array $member_config;
 
-    public function __construct(Configuration $configuration)
+    public function __construct(Configuration $configuration, private readonly string $memberPostType)
     {
         // getConfig() returns null when no Member config is registered; an
         // empty map is the same thing to every reader below.
@@ -163,8 +163,7 @@ final class ResponderCertificationGuard
         }
 
         $screen = get_current_screen();
-        $postType = $this->member_config['POST_TYPE'] ?? '';
-        if (!$screen || $postType === '' || $screen->post_type !== $postType) {
+        if (!$screen || $screen->post_type !== $this->memberPostType) {
             return;
         }
 

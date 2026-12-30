@@ -9,9 +9,6 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-use Unity\Core\Interfaces\Configuration;
-use Unity\Members\Interfaces\Member;
-
 use Scrutiny\Privacy\PersonalDataPolicy;
 
 use function add_action;
@@ -28,15 +25,8 @@ use function wp_localize_script;
  */
 class PersonalDataMinder
 {
-    /** @var array<string, mixed> */
-    private readonly array $memberConfig;
-
-    public function __construct(Configuration $configuration)
+    public function __construct(private readonly string $memberPostType)
     {
-        // getConfig() returns null when no Member config is registered; an
-        // empty map is the same thing to every reader below.
-        $this->memberConfig = $configuration->getConfig(Member::class) ?? [];
-
         add_action('acf/input/admin_enqueue_scripts', [$this, 'enqueueScripts']);
     }
 
@@ -47,7 +37,7 @@ class PersonalDataMinder
     {
         $screen = get_current_screen();
 
-        if (!$screen || $screen->post_type !== $this->memberConfig['POST_TYPE']) {
+        if (!$screen || $screen->post_type !== $this->memberPostType) {
             return;
         }
 

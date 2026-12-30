@@ -56,21 +56,20 @@ use function wp_json_encode;
 final class GroupFieldsObscurer
 {
     /**
-     * Post types whose edit screen exposes the protected contact
-     * fields. TSML renders the same contact meta box on both the
-     * meeting and group edit screens.
+     * The protected contact fields are on both post types: TSML renders the
+     * same contact meta box on the meeting and group edit screens.
      */
-    private const SUPPORTED_POST_TYPES = ['tsml_meeting', 'tsml_group'];
-
     public function __construct(
         private readonly PersonalDataPolicy $policy,
+        private readonly string $meetingPostType,
+        private readonly string $groupPostType,
     ) {
     }
 
     public function register(): void
     {
         // Save-time $_POST strip: always active.
-        foreach (self::SUPPORTED_POST_TYPES as $postType) {
+        foreach ([$this->meetingPostType, $this->groupPostType] as $postType) {
             add_action("save_post_{$postType}", [$this, 'stripProtectedFields'], 1, 2);
         }
 
@@ -108,7 +107,7 @@ final class GroupFieldsObscurer
         }
 
         global $post_type;
-        if (!in_array($post_type, self::SUPPORTED_POST_TYPES, true)) {
+        if (!in_array($post_type, [$this->meetingPostType, $this->groupPostType], true)) {
             return;
         }
 
@@ -180,10 +179,10 @@ final class GroupFieldsObscurer
     private function resolveContactSourceId(int $postId): int
     {
         $postType = get_post_type($postId);
-        if ($postType === 'tsml_group') {
+        if ($postType === $this->groupPostType) {
             return $postId;
         }
-        // tsml_meeting (or anything else that reached us)
+        // A meeting (or anything else that reached us)
         $groupId = (int) get_post_meta($postId, 'group_id', true);
         return $groupId > 0 ? $groupId : $postId;
     }

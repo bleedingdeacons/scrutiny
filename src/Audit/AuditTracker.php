@@ -103,9 +103,6 @@ class AuditTracker
      */
     private array $loggedMemberViews = [];
 
-    /** @var array<string, mixed> */
-    private readonly array $member_config;
-
     /**
      * Map from ACF field keys to logical personal data field names,
      * built at runtime from configuration.
@@ -119,7 +116,8 @@ class AuditTracker
         AuditLogger $logger,
         PersonalDataPolicy $policy,
         GroupRepository $groupRepository,
-        PositionRepository $positionRepository
+        PositionRepository $positionRepository,
+        private readonly string $memberPostType
     ) {
         $this->logger = $logger;
         $this->policy = $policy;
@@ -128,13 +126,13 @@ class AuditTracker
 
         // getConfig() returns null when no Member config is registered; an
         // empty map is the same thing to every reader below.
-        $this->member_config = $configuration->getConfig(Member::class) ?? [];
+        $member_config = $configuration->getConfig(Member::class) ?? [];
 
         // Build the ACF field map from configuration and PersonalDataFields::CONFIG_KEY_MAP
         $map = [];
         foreach (PersonalDataFields::CONFIG_KEY_MAP as $configKey => $logicalName) {
-            if (isset($this->member_config[$configKey])) {
-                $map[$this->member_config[$configKey]] = $logicalName;
+            if (isset($member_config[$configKey])) {
+                $map[$member_config[$configKey]] = $logicalName;
             }
         }
         $this->acfFieldMap = $map;
@@ -189,7 +187,7 @@ class AuditTracker
         }
 
         // Verify it's a member post type
-        if ($screen->post_type !== $this->member_config['POST_TYPE']) {
+        if ($screen->post_type !== $this->memberPostType) {
             return;
         }
 
@@ -247,7 +245,7 @@ class AuditTracker
         }
 
         // Verify it's a member post type
-        if (get_post_type($postId) !== $this->member_config['POST_TYPE']) {
+        if (get_post_type($postId) !== $this->memberPostType) {
             return $value;
         }
 

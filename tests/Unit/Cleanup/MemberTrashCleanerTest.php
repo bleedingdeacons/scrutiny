@@ -8,19 +8,19 @@ use DateTimeImmutable;
 use Scrutiny\Cleanup\MemberTrashCleaner;
 use Scrutiny\Cleanup\TrashCleanResult;
 use Unity\Members\Interfaces\Member;
-use Unity\Testing\Doubles\InMemoryMemberRepository;
+use Unity\Testing\Doubles\InMemoryMemberFinder;
 use Unity\Testing\Doubles\MemberStub;
 
 /*
  * Tests for MemberTrashCleaner.
  *
- * The cleaner walks members returned by the repository, reads each one's
+ * The cleaner walks the trashed members, reads each one's
  * _wp_trash_meta_time post-meta, and permanently deletes any whose trash
  * timestamp is older than the configured retention.
  *
  * Strategy:
- *   - InMemoryMemberRepository (shared with the pruner tests) feeds trashed
- *     members into the cleaner.
+ *   - InMemoryMemberFinder, told which members are in the trash, feeds them
+ *     into the cleaner.
  *   - The bootstrap's get_post_meta() stub returns whatever the test seeds
  *     into $GLOBALS['scrutiny_test_post_meta'].
  *   - A test subclass overrides deleteMember() to capture IDs without going
@@ -70,10 +70,21 @@ function seedTrashTime(int $memberId, string $iso): void
 /**
  * @param array<Member> $members
  */
+function trashHolding(array $members): InMemoryMemberFinder
+{
+    return new InMemoryMemberFinder(
+        $members,
+        trashed: array_map(static fn (Member $member): int => $member->getId(), $members)
+    );
+}
+
+/**
+ * @param array<Member> $members
+ */
 function trashCleaner(array $members): MemberTrashCleanerForTest
 {
     return new MemberTrashCleanerForTest(
-        new InMemoryMemberRepository($members, rejectWrites: true),
+        trashHolding($members),
         new DateTimeImmutable(TRASH_CLEAN_NOW)
     );
 }
@@ -198,13 +209,39 @@ describe('refusing to act', function () {
         // actually exercised. That means it will call the bootstrap stub,
         // which honours scrutiny_test_delete_returns_false.
         $cleaner = new MemberTrashCleaner(
-            new InMemoryMemberRepository([new MemberStub(id: 5)], rejectWrites: true),
+            trashHolding([new MemberStub(id: 5)]),
             new DateTimeImmutable(TRASH_CLEAN_NOW)
         );
         $result = $cleaner->clean(retentionDays: 7);
 
         expect($result->getDeletedCount())->toBe(0)
             ->and(skipReasons($result)[5] ?? null)->toBe(TrashCleanResult::SKIP_DELETE_FAILED);
+    });
+});
+
+describe('which members it looks at', function () {
+    it('leaves a member who is not in the trash alone', function () {
+        // Even one carrying an old trash time, as a restored member may.
+        seedTrashTime(20, '2025-01-01 12:00:00');
+        seedTrashTime(21, '2025-01-01 12:00:00');
+        $cleaner = new MemberTrashCleanerForTest(
+            new InMemoryMemberFinder([new MemberStub(id: 20), new MemberStub(id: 21)], trashed: [21]),
+            new DateTimeImmutable(TRASH_CLEAN_NOW)
+        );
+
+        $cleaner->clean(retentionDays: 7);
+
+        expect($cleaner->getDeletedIds())->toBe([21]);
+    });
+
+    it('deletes nothing, and says so, on a Unity with no finder', function () {
+        $result = (new MemberTrashCleaner(null))->clean(retentionDays: 7);
+
+        expect($result->getConsidered())->toBe(0)
+            ->and($result->getDeletedCount())->toBe(0)
+            ->and($GLOBALS['scrutiny_test_log_entries'])->toHaveCount(1)
+            ->and($GLOBALS['scrutiny_test_log_entries'][0]['level'])->toBe('warning')
+            ->and($GLOBALS['scrutiny_test_log_entries'][0]['message'])->toContain('Update Unity');
     });
 });
 

@@ -47,10 +47,9 @@ final class ResponderCertificationGuardRestRequestTest extends TestCase
             ->willReturn([
                 'FIELD_RESPONDER_CERTIFICATION' => self::FIELD,
                 'KEY_RESPONDER_CERTIFICATION'   => self::KEY,
-                'POST_TYPE'                     => 'member',
             ]);
 
-        $result = (new ResponderCertificationGuard($configuration))->preserveCertification(
+        $result = (new ResponderCertificationGuard($configuration, 'member'))->preserveCertification(
             'Pending',
             23462,
             ['name' => self::FIELD, 'key' => self::KEY]

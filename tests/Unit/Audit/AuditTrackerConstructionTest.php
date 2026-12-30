@@ -49,6 +49,7 @@ it('builds the field map and registers every hook', function () {
         new PersonalDataPolicy(),
         $this->createMock(GroupRepository::class),
         $this->createMock(PositionRepository::class),
+        'intergroup-member',
     );
 
     expect($tracker)->toBeInstanceOf(AuditTracker::class);

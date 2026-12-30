@@ -11,6 +11,7 @@ use Scrutiny\Cleanup\PruneResult;
 use Scrutiny\Cleanup\PrunerCron;
 use Scrutiny\Cleanup\PrunerSettings;
 use Scrutiny\Cleanup\TrashCleanResult;
+use Unity\Testing\Doubles\InMemoryMemberFinder;
 use Unity\Testing\Doubles\InMemoryMemberRepository;
 
 /*
@@ -79,7 +80,7 @@ final class SpyTrashCleaner extends MemberTrashCleaner
     public function __construct()
     {
         parent::__construct(
-            new InMemoryMemberRepository([], rejectWrites: true),
+            new InMemoryMemberFinder(),
             new DateTimeImmutable('2025-07-15 12:00:00')
         );
     }
@@ -102,7 +103,7 @@ function realCron(): PrunerCron
     $repository   = new InMemoryMemberRepository([], rejectWrites: true);
     $settings     = new PrunerSettings();
     $pruner       = new MemberPruner($repository, new DateTimeImmutable('2025-07-15 12:00:00'), $settings);
-    $trashCleaner = new MemberTrashCleaner($repository, new DateTimeImmutable('2025-07-15 12:00:00'));
+    $trashCleaner = new MemberTrashCleaner(new InMemoryMemberFinder(), new DateTimeImmutable('2025-07-15 12:00:00'));
 
     return new PrunerCron($pruner, $settings, $trashCleaner);
 }
