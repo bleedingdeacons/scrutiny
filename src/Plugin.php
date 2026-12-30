@@ -158,7 +158,7 @@ class Plugin
         //
         // Both register unconditionally: MemberFieldsObscurer's
         // acf/format_value filters fire on the frontend, and
-        // GroupFieldsObscurer's save_post_* hooks fire wherever a
+        // GroupFieldsObscurer's post_updated hook fires wherever a
         // post is saved (admin, REST, WP-CLI). Each obscurer gates
         // its admin-only hooks internally.
         $unityContainer->get(MemberFieldsObscurer::class)->register();

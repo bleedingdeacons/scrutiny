@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Scrutiny\Tests\Unit\Privacy;
 
+use BleedingDeacons\WpMocks\Doubles\FakeWpdb;
 use BleedingDeacons\WpMocks\WpState;
 use Brain\Monkey\Functions;
 use Scrutiny\Privacy\GroupFieldsObscurer;
@@ -11,7 +12,7 @@ use Scrutiny\Privacy\PersonalDataPolicy;
 use WP_Post;
 
 /*
- * Tests for GroupFieldsObscurer — the $_POST strip on save and the admin
+ * Tests for GroupFieldsObscurer — the $_POST restore on save and the admin
  * mask/lock UI emission.
  */
 
@@ -69,14 +70,13 @@ afterEach(function () {
 
 // ─── register ──────────────────────────────────────────────────
 describe('register', function () {
-    it('always wires the save strip, and the admin UI when in admin', function () {
+    it('always wires the save guard, and the admin UI when in admin', function () {
         WpState::$isAdmin = true;
 
         groupObscurer()->register();
 
         expect(array_column($GLOBALS['scrutiny_test_actions'], 'hook'))->toContain(
-            'save_post_tsml_meeting',
-            'save_post_tsml_group',
+            'post_updated',
             'admin_footer-post.php',
             'admin_footer-post-new.php',
         );
@@ -88,36 +88,153 @@ describe('register', function () {
         groupObscurer()->register();
 
         expect(array_column($GLOBALS['scrutiny_test_actions'], 'hook'))
-            ->toContain('save_post_tsml_group')
+            ->toContain('post_updated')
             ->not->toContain('admin_footer-post.php');
+    });
+
+    it('guards the save before TSML reads the form', function () {
+        // TSML saves contacts on post_updated at the default priority, and
+        // WordPress fires that before any save_post_* hook: a guard on
+        // save_post_* runs once the contacts are already overwritten.
+        groupObscurer()->register();
+
+        $save = array_values(array_filter(
+            $GLOBALS['scrutiny_test_actions'],
+            static fn (array $action): bool => !str_starts_with($action['hook'], 'admin_footer'),
+        ));
+
+        expect(array_column($save, 'hook'))->toBe(['post_updated'])
+            ->and($save[0]['priority'])->toBeLessThan(10);
     });
 });
 
-// ─── stripProtectedFields ──────────────────────────────────────
-describe('stripProtectedFields', function () {
-    it('removes protected fields for a user who cannot edit', function () {
-        $_POST = [
-            'contact_1_email' => 'leak@example.com',
-            'contact_1_phone' => '0700',
-            'post_title'      => 'kept',
+// ─── restoreProtectedFields ────────────────────────────────────
+describe('restoreProtectedFields', function () {
+    beforeEach(function () {
+        $GLOBALS['wpdb'] = new FakeWpdb();
+        $GLOBALS['wpdb']->var = null; // No group has the submitted name.
+
+        // Meeting 5 belongs to group 9, which holds the contacts.
+        $GLOBALS['scrutiny_test_post_meta'][5]['group_id'] = 9;
+        $GLOBALS['scrutiny_test_post_meta'][9] = [
+            'contact_1_email' => 'pat@example.org',
+            'contact_1_phone' => '01170000000',
         ];
 
-        groupObscurer()->stripProtectedFields(5, new WP_Post(['ID' => 5]));
+        $this->meeting = new WP_Post(['ID' => 5, 'post_type' => 'tsml_meeting']);
+        $this->form = [
+            'tsml_nonce'      => 'n',
+            'group_status'    => 'group',
+            'group'           => 'Tuesday Group',
+            'contact_1_name'  => 'Pat',
+            'contact_1_email' => PersonalDataPolicy::FIXED_PLACEHOLDER,
+            'contact_1_phone' => PersonalDataPolicy::FIXED_PLACEHOLDER,
+            'post_title'      => 'kept',
+        ];
+    });
+
+    it('puts the stored contacts back over the masked ones', function () {
+        $GLOBALS['wpdb']->var = '9';
+        $_POST = $this->form;
+
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
+
+        // Present, not merely unmasked: TSML deletes the meta of a contact
+        // field the form leaves out.
+        expect($_POST)
+            ->contact_1_email->toBe('pat@example.org')
+            ->contact_1_phone->toBe('01170000000')
+            ->contact_1_name->toBe('Pat')
+            ->post_title->toBe('kept');
+    });
+
+    it('restores a protected field left out of the form', function () {
+        $GLOBALS['wpdb']->var = '9';
+        $_POST = array_diff_key($this->form, ['contact_1_email' => true, 'contact_1_phone' => true]);
+
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
 
         expect($_POST)
-            ->not->toHaveKey('contact_1_email')
-            ->not->toHaveKey('contact_1_phone')
-            ->post_title->toBe('kept');
+            ->contact_1_email->toBe('pat@example.org')
+            ->contact_1_phone->toBe('01170000000');
+    });
+
+    it('refuses a forged value for a field with nothing stored', function () {
+        $GLOBALS['wpdb']->var = '9';
+        $_POST = ['contact_2_email' => 'forged@example.com'] + $this->form;
+
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
+
+        expect($_POST)->not->toHaveKey('contact_2_email');
+    });
+
+    it('keeps the contacts of an existing group the meeting moves to', function () {
+        $GLOBALS['scrutiny_test_post_meta'][20]['contact_1_email'] = 'sam@example.org';
+        $GLOBALS['wpdb']->var = '20';
+        $_POST = ['group' => 'Friday Group'] + $this->form;
+
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
+
+        expect($_POST['contact_1_email'])->toBe('sam@example.org')
+            ->and($_POST)->not->toHaveKey('contact_1_phone');
+    });
+
+    it('carries the contacts to a new or renamed group', function () {
+        $_POST = ['group' => 'Tuesday Group (new name)'] + $this->form;
+
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
+
+        expect($_POST['contact_1_email'])->toBe('pat@example.org');
+    });
+
+    it('carries the contacts to a meeting leaving its group', function () {
+        $GLOBALS['wpdb']->var = '20';
+        $_POST = ['group_status' => 'meeting'] + $this->form;
+
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
+
+        // TSML ignores the group name when the form says "individual meeting".
+        expect($_POST['contact_1_email'])->toBe('pat@example.org')
+            ->and($GLOBALS['wpdb']->queries)->toBe([]);
+    });
+
+    it('uses the meeting itself when it has no group', function () {
+        $GLOBALS['scrutiny_test_post_meta'][6]['contact_1_email'] = 'alone@example.org';
+        $_POST = ['group' => ''] + $this->form;
+
+        groupObscurer()->restoreProtectedFields(6, new WP_Post(['ID' => 6, 'post_type' => 'tsml_meeting']));
+
+        expect($_POST['contact_1_email'])->toBe('alone@example.org');
+    });
+
+    it('looks the group up by the name TSML will use', function () {
+        // $_POST arrives slashed; TSML unslashes before it searches.
+        $_POST = ['group' => "Pat\\'s Group"] + $this->form;
+
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
+
+        expect($GLOBALS['wpdb']->queries[0])
+            ->toContain("post_title = 'Pat's Group'")
+            ->toContain("post_type = 'tsml_group'");
     });
 
     it('leaves $_POST untouched for a user who can edit', function () {
         $GLOBALS['scrutiny_test_capabilities'][PersonalDataPolicy::EDIT_CAPABILITY] = true;
 
-        $_POST = ['contact_1_email' => 'kept@example.com'];
+        $_POST = ['contact_1_email' => 'new@example.com'] + $this->form;
 
-        groupObscurer()->stripProtectedFields(5, new WP_Post(['ID' => 5]));
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
 
-        expect($_POST['contact_1_email'])->toBe('kept@example.com');
+        expect($_POST['contact_1_email'])->toBe('new@example.com');
+    });
+
+    it('protects the contacts from a user who can only view them', function () {
+        $GLOBALS['scrutiny_test_capabilities'][PersonalDataPolicy::VIEW_CAPABILITY] = true;
+        $_POST = ['contact_1_email' => 'changed@example.com'] + $this->form;
+
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
+
+        expect($_POST['contact_1_email'])->toBe('pat@example.org');
     });
 
     it('skips autosaves and revisions', function () {
@@ -126,12 +243,28 @@ describe('stripProtectedFields', function () {
         // "yes, this is an autosave" answer has to look like.
         Functions\when('wp_is_post_autosave')->justReturn(9001);
 
-        $_POST = ['contact_1_email' => 'kept@example.com'];
+        $_POST = $this->form;
 
-        groupObscurer()->stripProtectedFields(5, new WP_Post(['ID' => 5]));
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
 
-        // Early return before the strip loop.
-        expect($_POST['contact_1_email'])->toBe('kept@example.com');
+        expect($_POST)->toBe($this->form);
+    });
+
+    it('ignores other post types', function () {
+        // TSML updates the location from inside the same save.
+        $_POST = $this->form;
+
+        groupObscurer()->restoreProtectedFields(7, new WP_Post(['ID' => 7, 'post_type' => 'tsml_location']));
+
+        expect($_POST)->toBe($this->form);
+    });
+
+    it('ignores a save with no contact form behind it', function () {
+        $_POST = ['post_title' => 'Quick edit'];
+
+        groupObscurer()->restoreProtectedFields(5, $this->meeting);
+
+        expect($_POST)->toBe(['post_title' => 'Quick edit']);
     });
 });
 
