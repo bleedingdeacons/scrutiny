@@ -15,9 +15,11 @@ use function add_action;
 use function get_post_meta;
 use function get_post_type;
 use function is_admin;
+use function sanitize_text_field;
 use function wp_is_post_autosave;
 use function wp_is_post_revision;
 use function wp_json_encode;
+use function wp_slash;
 
 /**
  * Group Fields Obscurer
@@ -42,14 +44,21 @@ use function wp_json_encode;
  *     Masked values are injected from PHP at render time, late enough
  *     that TSML's meta box has already rendered.
  *
- *  2. Save hook (save_post_{tsml_meeting,tsml_group}) — strips the
- *     protected fields from $_POST before TSML's own save handler
- *     runs at priority 1, so DOM tampering (editing masked values,
- *     re-enabling readonly inputs, forging a hidden field) cannot
- *     commit changes.
+ *  2. Save hook (post_updated, priority 1) — puts the stored values
+ *     back into $_POST before TSML's own handler reads it, so neither
+ *     the masked previews nor any DOM tampering (editing masked values,
+ *     re-enabling readonly inputs, forging a hidden field) can commit
+ *     changes.
+ *
+ *     post_updated, not save_post_*: TSML saves on post_updated, which
+ *     WordPress fires first, so a save_post_* hook runs after the
+ *     contacts have already been written.
+ *
+ *     Put back, not removed: TSML deletes the meta of any contact field
+ *     missing from $_POST, so stripping them would erase the contacts.
  *
  * The save hook must register in every request (admin, REST, WP-CLI)
- * because save_post_* fires wherever a post is saved. The admin UI
+ * because post_updated fires wherever a post is saved. The admin UI
  * hook only fires on admin page loads, so it's cheap to register
  * there unconditionally.
  */
@@ -68,10 +77,9 @@ final class GroupFieldsObscurer
 
     public function register(): void
     {
-        // Save-time $_POST strip: always active.
-        foreach ([$this->meetingPostType, $this->groupPostType] as $postType) {
-            add_action("save_post_{$postType}", [$this, 'stripProtectedFields'], 1, 2);
-        }
+        // Save-time restore: always active, and ahead of TSML's own
+        // post_updated handler, which runs at the default priority.
+        add_action('post_updated', [$this, 'restoreProtectedFields'], 1, 2);
 
         // Admin UI mask/lock: admin-only.
         if (is_admin()) {
@@ -82,19 +90,85 @@ final class GroupFieldsObscurer
 
     // ─── Save hook ────────────────────────────────────────────────────
 
-    public function stripProtectedFields(int $postId, WP_Post $post): void
+    /**
+     * Make the submission say what is already stored in every protected
+     * field, as if the user had left them alone.
+     *
+     * The values come from wherever TSML is about to write them, so its
+     * write changes nothing; see {@see self::contactsBeingSaved()}.
+     */
+    public function restoreProtectedFields(int $postId, WP_Post $post): void
     {
+        if (!in_array($post->post_type, [$this->meetingPostType, $this->groupPostType], true)) {
+            return;
+        }
         if (wp_is_post_autosave($postId) || wp_is_post_revision($postId)) {
+            return;
+        }
+        $fields = PersonalDataFields::protectedContactFields();
+        // A save with no TSML form behind it (quick edit, cron, REST, another
+        // plugin's wp_update_post) writes no contacts, so there is nothing to
+        // guard. A form without the fields still counts: leaving one out is
+        // how TSML is told to delete it.
+        if (!isset($_POST['tsml_nonce']) && array_intersect_key($_POST, array_flip($fields)) === []) {
             return;
         }
         if ($this->policy->currentUserCanEdit()) {
             return;
         }
-        foreach (PersonalDataFields::protectedContactFields() as $field) {
-            if (isset($_POST[$field])) {
+
+        $sourceId = $this->contactsBeingSaved($postId);
+        foreach ($fields as $field) {
+            $stored = (string) get_post_meta($sourceId, $field, true);
+            if ($stored === '') {
                 unset($_POST[$field]);
+            } else {
+                // $_POST is slashed, and update_post_meta() unslashes.
+                $_POST[$field] = wp_slash($stored);
             }
         }
+    }
+
+    /**
+     * The post whose contacts this submission should end up with.
+     *
+     * TSML writes the form's contacts to the group named in the form. When
+     * that group exists it keeps its own, so moving a meeting into it does
+     * not copy the old group's contacts over the top. Otherwise (a new or
+     * renamed group, or a meeting leaving its group) the contacts are the
+     * ones the edit screen was opened with, and they move with the meeting.
+     */
+    private function contactsBeingSaved(int $postId): int
+    {
+        $name = $_POST['group'] ?? '';
+        if (is_string($name) && $name !== '' && ($_POST['group_status'] ?? '') !== 'meeting') {
+            $groupId = $this->groupNamed($name);
+            if ($groupId > 0) {
+                return $groupId;
+            }
+        }
+
+        return $this->resolveContactSourceId($postId);
+    }
+
+    /**
+     * The group TSML will pick for this name, or 0 if it will make a new one.
+     *
+     * The same query, on the name cleaned the same way, as TSML's own save
+     * handler. get_posts() would not do: it filters by status, and TSML does
+     * not.
+     */
+    private function groupNamed(string $submitted): int
+    {
+        global $wpdb;
+
+        $name = stripslashes(stripslashes(sanitize_text_field($submitted)));
+
+        return (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_title = %s ORDER BY ID LIMIT 1",
+            $this->groupPostType,
+            $name
+        ));
     }
 
     // ─── Admin UI hook ────────────────────────────────────────────────

@@ -121,8 +121,8 @@ A separate guard protects the nine named-contact postmeta fields (`contact_1_nam
 | Tier | Capability | Behaviour |
 |---|---|---|
 | `EDIT` | `scrutiny_edit_personal_data` | Full access — no changes to the UI. |
-| `VIEW` | `scrutiny_view_personal_data` | Real values visible, inputs marked read-only, save-guard strips any tampered POSTs. |
-| `NONE` | (neither cap) | Values replaced with `•••••` placeholders, inputs read-only, save-guard strips any tampered POSTs. |
+| `VIEW` | `scrutiny_view_personal_data` | Real values visible, inputs marked read-only, save-guard keeps the stored values whatever is submitted. |
+| `NONE` | (neither cap) | Values replaced with `•••••` placeholders, inputs read-only, save-guard keeps the stored values whatever is submitted. |
 
 Because TSML stores the contact fields on the linked *group* post (not the meeting), the guard reads from `group_id` when rendering a meeting edit screen, falling back to the meeting itself for standalone meetings.
 
