@@ -29,10 +29,11 @@ use WP_Post;
  *
  *   - findAll() defaults to published posts of the privacy-policy
  *     post type, ordered by post_date_gmt DESC.
- *   - findById() returns null for missing posts, posts of a different
- *     type, and posts whose status is not 'publish' — the controller
- *     used to enforce these checks itself, and the repository has now
- *     taken over that responsibility.
+ *   - findById() returns null for missing posts and posts of a
+ *     different type, and a policy in <b>any</b> status otherwise, as
+ *     TsmlPrivacyPolicyRepository does. Keeping unpublished ones off a
+ *     public route is the controller's job. This double once refused
+ *     them itself, which hid that the controller did not.
  *   - findActive() returns the most-recently-modified active policy,
  *     matching the "newest active wins" tiebreaker the controller used
  *     to apply in PHP.
@@ -51,7 +52,6 @@ final class GlobalsBackedPrivacyPolicyRepository implements PrivacyPolicyReposit
         if (
             !$post instanceof WP_Post
             || $post->post_type !== PrivacyPolicyController::POST_TYPE
-            || $post->post_status !== 'publish'
         ) {
             return null;
         }
