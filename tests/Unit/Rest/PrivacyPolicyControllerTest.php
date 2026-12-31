@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Scrutiny\Tests\Unit\Rest;
 
+use BleedingDeacons\WpMocks\WpState;
 use Scrutiny\Privacy\PrivacyPolicyFormatter;
 use Scrutiny\Rest\PrivacyPolicyController;
 use WP_Post;
@@ -62,6 +63,7 @@ function seedPolicy(int $id, string $gmt, bool $active = false): void
         'gdpr-policy-version' => "1.{$id}",
         'gdpr-policy-active'  => $active,
     ];
+    WpState::$postStatuses[$id] = 'publish';
 }
 
 /**
@@ -365,15 +367,22 @@ describe('GET /privacy-policies/{id}', function () {
 
     // A draft or trashed policy must never escape via the public endpoint —
     // privacy text in flight is exactly the kind of thing that shouldn't be
-    // readable until the editor hits publish.
+    // readable until the editor hits publish. The repository does return it,
+    // so this is the controller refusing it.
     it('returns 404 for an unpublished policy', function (string $status) {
-        $GLOBALS['scrutiny_test_posts'][12] = new WP_Post([
-            'ID'          => 12,
-            'post_type'   => PrivacyPolicyController::POST_TYPE,
-            'post_status' => $status,
-        ]);
+        seedPolicy(12, '2026-02-01 00:00:00', active: true);
+        $GLOBALS['scrutiny_test_posts'][12]->post_status = $status;
+        WpState::$postStatuses[12] = $status;
 
-        expect(policyController()->getItem(new WP_REST_Request(['id' => 12]))->get_status())
-            ->toBe(404, "Expected 404 for post_status={$status}");
-    })->with(['draft', 'trash', 'private', 'pending']);
+        expect((new GlobalsBackedPrivacyPolicyRepository())->findById(12))->not->toBeNull();
+
+        $response = policyController()->getItem(new WP_REST_Request(['id' => 12]));
+
+        expect($response->get_status())->toBe(404, "Expected 404 for post_status={$status}")
+            ->and($response->get_data())->toBe([
+                'code'    => 'scrutiny_policy_not_found',
+                'message' => 'Privacy policy not found.',
+                'data'    => ['status' => 404],
+            ]);
+    })->with(['draft', 'trash', 'private', 'pending', 'future']);
 });

@@ -231,20 +231,20 @@ final class PrivacyPolicyController
     /**
      * GET /scrutiny/v1/privacy-policies/{id}
      *
-     * Fetches a single policy by ID. Returns 404 if the repository
-     * declines to return one — covering the "no such post",
-     * "wrong post type", and "not published" cases uniformly.
-     * Pushing those checks into the repository keeps unpublished
-     * policy text from leaking through this endpoint without the
-     * controller having to know which storage column governs each
-     * exclusion.
+     * Fetches a single published policy by ID. "No such post", "wrong
+     * post type" and "not published" all answer with the same 404, so
+     * the response never says that a draft exists.
+     *
+     * The status is checked here because the repository does not:
+     * findById() returns a policy in any status, for the admin screens
+     * and the audit log, and this route is open to everyone.
      */
     public function getItem(WP_REST_Request $request): WP_REST_Response
     {
         $id     = (int) $request->get_param('id');
         $policy = $this->repository->findById($id);
 
-        if ($policy === null) {
+        if ($policy === null || get_post_status($id) !== 'publish') {
             return new WP_REST_Response(
                 [
                     'code'    => 'scrutiny_policy_not_found',
